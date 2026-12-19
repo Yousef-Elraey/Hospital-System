@@ -148,7 +148,7 @@ INSERT INTO users VALUES (
             "yousef",
             "01069496677",
             "yousef123@gmail.com",
-            "$2a$12$bF2oN8yOshPz5FYyfgv1uOhVgZGFZ90vguBh9Jsxl/UzCOmZk8ATG",
+            "$2a$12$BeOF2k/NYlnQwl1gpT9cC.sAv6afBUuH/WZyAtpg1RWsiYNGR5syi",
             "Yousef Abdelrahman",
             "sand-bast- elNile-street",
             "admin in the system",

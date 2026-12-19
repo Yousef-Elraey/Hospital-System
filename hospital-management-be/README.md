@@ -17,7 +17,7 @@ Spring Boot 3.2 REST API for the Hospital Management System. See the [root READM
 
 - JDK 21
 - MySQL 8 with a schema named `hospital_data`
-- Redis (required at runtime — every authenticated request checks the token blacklist)
+Redis is recommended, not strictly required at runtime: the JWT blacklist check is skipped with a warning if Redis cannot be reached, and logout revocation is not enforced until Redis is back.
 
 ## Configuration
 
@@ -27,7 +27,8 @@ Settings live in `src/main/resources/application.properties`:
 | --- | --- |
 | `spring.datasource.url` | Defaults to `jdbc:mysql://172.26.80.1:3306/hospital_data` — change to your host |
 | `spring.datasource.username` / `password` | Read from env vars `DB_USERNAME` / `DB_PASSWORD` |
-| `spring.data.redis.host` / `port` | Defaults to `172.26.80.1:6379` — change to your host |
+| `spring.data.redis.host` / `port` | Defaults to `localhost:6379` — change to your host |
+| `spring.data.redis.timeout` / `connect-timeout` | `2s` so an unreachable Redis fails fast instead of hanging requests |
 | `jwt.secret`, `jwt.expiration` | Signing key and token lifetime (ms); default 20 hours |
 | `spring.flyway.enabled` | `true`; schema is managed by `db/migration/V1__init_db.sql`, `ddl-auto=none` |
 
@@ -49,6 +50,7 @@ The API starts on **http://localhost:8080**.
 - `POST /auth/register`, `POST /auth/login`, `POST /auth/logout`.
 - `SecurityConfig` permits only `/auth/login`, `/error`, and the Swagger paths; everything else requires a valid `Authorization: Bearer <token>` header.
 - `JwtFilter` validates the token and rejects tokens listed in the Redis blacklist; logout adds the token there until expiry.
+- If Redis is unreachable, `JwtFilter` and logout log a warning and continue without the blacklist (fail-open), so a Redis outage cannot take down every page.
 - Passwords are hashed with BCrypt (strength 12).
 - No role-based authorization is enforced yet.
 
@@ -90,10 +92,14 @@ Flyway creates the schema on first start from `src/main/resources/db/migration/V
 ```
 
 - `HospitalSystemApplicationTests` — context load (requires the configured MySQL and Redis instances).
-- `ReportServiceTest` — unit tests for the reports aggregation and trend logic (no database required, run with `./mvnw -Dtest=ReportServiceTest test`).
+- `ReportServiceTest` — unit tests for the reports aggregation and trend logic (no database required).
+- `JwtFilterTest` — verifies revoked tokens are rejected and that a Redis outage does not block requests.
+
+Run without a database: `./mvnw -Dtest=ReportServiceTest,JwtFilterTest test`.
 
 ## Known limitations
 
+- Token revocation is fail-open: when Redis is down, requests are allowed without the blacklist check and revocations are not enforced.
 - No role-based access control.
 - `jwt.secret` and the DB/Redis hosts are hard-coded in `application.properties`.
 - No Docker or CI configuration.

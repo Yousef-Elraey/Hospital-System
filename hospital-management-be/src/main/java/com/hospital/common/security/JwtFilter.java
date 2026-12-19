@@ -6,7 +6,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.context.ApplicationContext;
+import org.springframework.dao.DataAccessException;
 import org.springframework.lang.NonNull;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -19,6 +21,7 @@ import java.io.IOException;
 
 @Component
 @RequiredArgsConstructor
+@Slf4j
 public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtService jwtService;
@@ -40,8 +43,17 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         final String token = authHeader.substring(7);
-        if (tokenBlackListService
-                .isBlacklisted(token)) {
+        boolean blacklisted;
+        try {
+            blacklisted = tokenBlackListService.isBlacklisted(token);
+        } catch (DataAccessException ex) {
+            // Redis is an availability dependency for revocation only. Do not take the
+            // whole API down when it is unreachable; log and continue without the check.
+            log.warn("Redis unavailable while checking the token blacklist; skipping the check: {}", ex.getMessage());
+            blacklisted = false;
+        }
+
+        if (blacklisted) {
 
             response.sendError(
                     HttpServletResponse.SC_UNAUTHORIZED,

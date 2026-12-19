@@ -60,7 +60,7 @@ Every backend feature package is self-contained: `controller/`, `service/`, `rep
 | --- | --- |
 | JDK | 21 |
 | MySQL | 8.x |
-| Redis | 7.x (required: JWT logout uses a Redis token blacklist) |
+| Redis | 7.x (recommended: JWT logout uses a Redis token blacklist; if Redis is unreachable the check is skipped with a warning) |
 | Node.js | 18.19+ or 20.11+ |
 | npm | 8+ |
 
@@ -72,7 +72,7 @@ Create an empty schema named `hospital_data`. Flyway applies `hospital-managemen
 
 ### 2. Backend
 
-`application.properties` points MySQL and Redis at `172.26.80.1`. For local development change `spring.datasource.url` and `spring.data.redis.host` to your own host (typically `localhost`), then export the DB credentials:
+`application.properties` points MySQL at `172.26.80.1` and Redis at `localhost:6379`. For local development change `spring.datasource.url` to your own MySQL host (typically `localhost`), ensure Redis is running if you need token revocation, then export the DB credentials:
 
 ```bash
 export DB_USERNAME=root
@@ -103,6 +103,7 @@ The app runs on **http://localhost:4200**; `/api/*` is proxied to `http://localh
 - `POST /auth/login` is the only public endpoint (plus Swagger and `/error`).
 - Every other endpoint requires `Authorization: Bearer <token>`.
 - Tokens are JWTs signed with `jwt.secret` and valid for `jwt.expiration` (20 hours by default). Logged-out tokens are blacklisted in Redis until they expire.
+- Redis is only checked for revocation. If it is unreachable, the API logs a warning and continues without the blacklist check, so revoked tokens stay valid until they expire.
 - The frontend stores the token in `sessionStorage` and attaches it via `auth-token.interceptor.ts`; `authGuard` protects all application routes.
 - There is no role-based authorization yet: all authenticated users can call every endpoint.
 

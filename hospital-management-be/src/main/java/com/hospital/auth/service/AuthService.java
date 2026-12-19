@@ -15,6 +15,8 @@ import com.hospital.user.dto.response.CreateUserResponse;
 import com.hospital.user.repository.UserRepository;
 import jakarta.servlet.http.HttpServletRequest;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.dao.DataAccessException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
@@ -27,6 +29,7 @@ import java.util.Optional;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class AuthService {
 
     private final UserRepository userRepository;
@@ -99,11 +102,12 @@ public class AuthService {
         Date expiration = jwtService.extractExpiration(token);
         long ttl = expiration.getTime() - System.currentTimeMillis();
         if (ttl > 0) {
-            tokenBlackListService
-                    .blacklistToken(
-                            token,
-                            ttl
-                    );
+            try {
+                tokenBlackListService.blacklistToken(token, ttl);
+            } catch (DataAccessException ex) {
+                log.warn("Redis unavailable while revoking the token; the token will stay valid until it expires: {}",
+                        ex.getMessage());
+            }
         }
         user.setActive(Boolean.FALSE);
         userRepository.save(user);
