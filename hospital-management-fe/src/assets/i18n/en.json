@@ -424,8 +424,7 @@
   },
   "reports": {
     "title": "Reports & Analytics",
-    "subtitle": "Hospital insights for patients, doctors, and finances",
-    "mockNotice": "Showing sample data — connect the backend API to load live reports.",
+    "subtitle": "Live hospital insights for patients, doctors, appointments and finances",
     "sections": {
       "patients": "Patients",
       "doctors": "Doctors",
@@ -433,9 +432,9 @@
     },
     "kpi": {
       "totalPatients": "Total Patients",
-      "totalDoctors": "Active Doctors",
+      "totalDoctors": "Doctors",
       "monthlyRevenue": "Monthly Revenue",
-      "pendingBills": "Pending Bills",
+      "totalAppointments": "Total Appointments",
       "vsLastMonth": "vs last month"
     },
     "charts": {
@@ -443,62 +442,15 @@
       "patientsByGender": "Patients by Gender",
       "doctorsBySpeciality": "Doctors by Speciality",
       "appointmentsByDoctor": "Top Doctors by Appointments",
-      "revenueVsExpenses": "Revenue vs Expenses",
+      "monthlyRevenue": "Monthly Revenue (6 months)",
       "revenue": "Revenue",
-      "expenses": "Expenses",
-      "paymentStatus": "Billing by Payment Status",
-      "recentTransactions": "Recent Transactions"
+      "appointmentsByStatus": "Appointments by Status",
+      "recentTransactions": "Recent Billing"
     },
     "table": {
       "date": "Date",
       "patient": "Patient",
-      "description": "Description",
-      "amount": "Amount",
-      "status": "Status"
-    },
-    "months": {
-      "jan": "Jan",
-      "feb": "Feb",
-      "mar": "Mar",
-      "apr": "Apr",
-      "may": "May",
-      "jun": "Jun",
-      "jul": "Jul",
-      "aug": "Aug",
-      "sep": "Sep",
-      "oct": "Oct",
-      "nov": "Nov",
-      "dec": "Dec"
-    },
-    "specialities": {
-      "cardiology": "Cardiology",
-      "pediatrics": "Pediatrics",
-      "orthopedics": "Orthopedics",
-      "neurology": "Neurology",
-      "general": "General Medicine",
-      "dermatology": "Dermatology",
-      "other": "Other"
-    },
-    "doctors": {
-      "ahmed": "Dr. Ahmed Hassan",
-      "sara": "Dr. Sara Mahmoud",
-      "omar": "Dr. Omar Khalil",
-      "lina": "Dr. Lina Ibrahim",
-      "khalid": "Dr. Khalid Nasser"
-    },
-    "paymentStatus": {
-      "paid": "Paid",
-      "pending": "Pending",
-      "overdue": "Overdue",
-      "partial": "Partially Paid"
-    },
-    "transactions": {
-      "consultation": "Consultation",
-      "labTest": "Lab Test",
-      "surgery": "Surgery",
-      "emergency": "Emergency Visit",
-      "radiology": "Radiology",
-      "pharmacy": "Pharmacy"
+      "amount": "Amount"
     }
   }
 }

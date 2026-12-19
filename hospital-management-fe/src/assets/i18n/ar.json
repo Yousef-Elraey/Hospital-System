@@ -424,8 +424,7 @@
   },
   "reports": {
     "title": "التقارير والتحليلات",
-    "subtitle": "رؤى المستشفى للمرضى والأطباء والمالية",
-    "mockNotice": "يتم عرض بيانات تجريبية — اربط واجهة التقارير الخلفية لتحميل البيانات الحية.",
+    "subtitle": "رؤى مباشرة عن المرضى والأطباء والمواعيد والمالية",
     "sections": {
       "patients": "المرضى",
       "doctors": "الأطباء",
@@ -433,9 +432,9 @@
     },
     "kpi": {
       "totalPatients": "إجمالي المرضى",
-      "totalDoctors": "الأطباء النشطون",
+      "totalDoctors": "الأطباء",
       "monthlyRevenue": "الإيرادات الشهرية",
-      "pendingBills": "الفواتير المعلقة",
+      "totalAppointments": "إجمالي المواعيد",
       "vsLastMonth": "مقارنة بالشهر الماضي"
     },
     "charts": {
@@ -443,62 +442,15 @@
       "patientsByGender": "المرضى حسب الجنس",
       "doctorsBySpeciality": "الأطباء حسب التخصص",
       "appointmentsByDoctor": "أكثر الأطباء مواعيداً",
-      "revenueVsExpenses": "الإيرادات مقابل المصروفات",
+      "monthlyRevenue": "الإيرادات الشهرية (6 أشهر)",
       "revenue": "الإيرادات",
-      "expenses": "المصروفات",
-      "paymentStatus": "الفواتير حسب حالة الدفع",
-      "recentTransactions": "المعاملات الأخيرة"
+      "appointmentsByStatus": "المواعيد حسب الحالة",
+      "recentTransactions": "أحدث الفواتير"
     },
     "table": {
       "date": "التاريخ",
       "patient": "المريض",
-      "description": "الوصف",
-      "amount": "المبلغ",
-      "status": "الحالة"
-    },
-    "months": {
-      "jan": "يناير",
-      "feb": "فبراير",
-      "mar": "مارس",
-      "apr": "أبريل",
-      "may": "مايو",
-      "jun": "يونيو",
-      "jul": "يوليو",
-      "aug": "أغسطس",
-      "sep": "سبتمبر",
-      "oct": "أكتوبر",
-      "nov": "نوفمبر",
-      "dec": "ديسمبر"
-    },
-    "specialities": {
-      "cardiology": "أمراض القلب",
-      "pediatrics": "طب الأطفال",
-      "orthopedics": "العظام",
-      "neurology": "الأعصاب",
-      "general": "الطب العام",
-      "dermatology": "الجلدية",
-      "other": "أخرى"
-    },
-    "doctors": {
-      "ahmed": "د. أحمد حسن",
-      "sara": "د. سارة محمود",
-      "omar": "د. عمر خليل",
-      "lina": "د. لينا إبراهيم",
-      "khalid": "د. خالد ناصر"
-    },
-    "paymentStatus": {
-      "paid": "مدفوع",
-      "pending": "معلق",
-      "overdue": "متأخر",
-      "partial": "مدفوع جزئياً"
-    },
-    "transactions": {
-      "consultation": "استشارة",
-      "labTest": "تحليل مخبري",
-      "surgery": "عملية جراحية",
-      "emergency": "زيارة طوارئ",
-      "radiology": "أشعة",
-      "pharmacy": "صيدلية"
+      "amount": "المبلغ"
     }
   }
 }

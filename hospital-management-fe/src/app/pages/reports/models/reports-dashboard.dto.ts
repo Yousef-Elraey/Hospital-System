@@ -1,12 +1,12 @@
 export interface KpiSummary {
   totalPatients: number;
   totalDoctors: number;
+  totalAppointments: number;
   monthlyRevenue: number;
-  pendingBills: number;
   patientTrend: number;
   doctorTrend: number;
+  appointmentTrend: number;
   revenueTrend: number;
-  pendingTrend: number;
 }
 
 export interface MonthlyCount {
@@ -15,27 +15,22 @@ export interface MonthlyCount {
 }
 
 export interface CategoryCount {
-  labelKey: string;
+  /** Translation key, used for values that are not stored in the database (e.g. gender). */
+  labelKey?: string;
+  labelEn?: string;
+  labelAr?: string;
   count: number;
 }
 
-export interface RevenueExpense {
+export interface MonthlyRevenue {
   monthKey: string;
   revenue: number;
-  expenses: number;
-}
-
-export interface PaymentStatus {
-  statusKey: string;
-  amount: number;
 }
 
 export interface RecentTransaction {
   date: string;
   patientName: string;
-  descriptionKey: string;
   amount: number;
-  statusKey: string;
 }
 
 export interface ReportsDashboard {
@@ -44,7 +39,7 @@ export interface ReportsDashboard {
   patientsByGender: CategoryCount[];
   doctorsBySpeciality: CategoryCount[];
   appointmentsByDoctor: CategoryCount[];
-  revenueExpenses: RevenueExpense[];
-  paymentStatus: PaymentStatus[];
+  monthlyRevenue: MonthlyRevenue[];
+  appointmentsByStatus: CategoryCount[];
   recentTransactions: RecentTransaction[];
 }

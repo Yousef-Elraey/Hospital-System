@@ -12,11 +12,6 @@
       <p class="mb-0">{{ 'common.loading' | translate }}</p>
     </div>
   } @else if (dashboard) {
-    <div class="alert alert-info d-flex align-items-center gap-2 mb-4" role="status">
-      <app-icon name="reports"></app-icon>
-      <span>{{ 'reports.mockNotice' | translate }}</span>
-    </div>
-
     <!-- KPI cards -->
     <div class="row row-cols-1 row-cols-sm-2 row-cols-xl-4 g-3 mb-4">
       <div class="col">
@@ -81,15 +76,15 @@
           <div class="card-body">
             <div class="d-flex align-items-start justify-content-between">
               <div>
-                <p class="kpi-label mb-1">{{ 'reports.kpi.pendingBills' | translate }}</p>
-                <p class="kpi-value mb-0">{{ dashboard.kpis.pendingBills | currency:'USD':'symbol':'1.0-0' }}</p>
+                <p class="kpi-label mb-1">{{ 'reports.kpi.totalAppointments' | translate }}</p>
+                <p class="kpi-value mb-0">{{ dashboard.kpis.totalAppointments | number }}</p>
               </div>
-              <span class="kpi-icon kpi-icon--warning">
-                <app-icon name="billing"></app-icon>
+              <span class="kpi-icon kpi-icon--appointments">
+                <app-icon name="appointments"></app-icon>
               </span>
             </div>
-            <p class="kpi-trend mb-0 mt-2" [class]="trendClass(dashboard.kpis.pendingTrend)">
-              {{ dashboard.kpis.pendingTrend > 0 ? '+' : '' }}{{ dashboard.kpis.pendingTrend | number:'1.1-1' }}%
+            <p class="kpi-trend mb-0 mt-2" [class]="trendClass(dashboard.kpis.appointmentTrend)">
+              {{ dashboard.kpis.appointmentTrend > 0 ? '+' : '' }}{{ dashboard.kpis.appointmentTrend | number:'1.1-1' }}%
               {{ 'reports.kpi.vsLastMonth' | translate }}
             </p>
           </div>
@@ -153,7 +148,7 @@
       <div class="col-lg-8">
         <div class="card border-0 shadow-sm chart-card h-100">
           <div class="card-body">
-            <h3 class="chart-title h6 mb-3">{{ 'reports.charts.revenueVsExpenses' | translate }}</h3>
+            <h3 class="chart-title h6 mb-3">{{ 'reports.charts.monthlyRevenue' | translate }}</h3>
             <div class="chart-wrap">
               <canvas baseChart [data]="revenueChart" [options]="lineOptions" type="line"></canvas>
             </div>
@@ -163,9 +158,9 @@
       <div class="col-lg-4">
         <div class="card border-0 shadow-sm chart-card h-100">
           <div class="card-body">
-            <h3 class="chart-title h6 mb-3">{{ 'reports.charts.paymentStatus' | translate }}</h3>
+            <h3 class="chart-title h6 mb-3">{{ 'reports.charts.appointmentsByStatus' | translate }}</h3>
             <div class="chart-wrap chart-wrap--doughnut">
-              <canvas baseChart [data]="paymentChart" [options]="doughnutOptions" type="doughnut"></canvas>
+              <canvas baseChart [data]="statusChart" [options]="doughnutOptions" type="doughnut"></canvas>
             </div>
           </div>
         </div>
@@ -183,23 +178,15 @@
               <tr>
                 <th>{{ 'reports.table.date' | translate }}</th>
                 <th>{{ 'reports.table.patient' | translate }}</th>
-                <th>{{ 'reports.table.description' | translate }}</th>
                 <th class="text-end">{{ 'reports.table.amount' | translate }}</th>
-                <th>{{ 'reports.table.status' | translate }}</th>
               </tr>
             </thead>
             <tbody>
-              @for (tx of dashboard.recentTransactions; track tx.date + tx.patientName) {
+              @for (tx of dashboard.recentTransactions; track tx.date + tx.patientName + tx.amount) {
                 <tr>
                   <td>{{ tx.date }}</td>
                   <td>{{ tx.patientName }}</td>
-                  <td>{{ tx.descriptionKey | translate }}</td>
                   <td class="text-end fw-semibold">{{ tx.amount | currency:'USD':'symbol':'1.0-0' }}</td>
-                  <td>
-                    <span class="badge" [class]="statusBadgeClass(tx.statusKey)">
-                      {{ tx.statusKey | translate }}
-                    </span>
-                  </td>
                 </tr>
               }
             </tbody>

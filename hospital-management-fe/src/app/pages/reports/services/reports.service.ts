@@ -1,12 +1,13 @@
 import { Injectable } from '@angular/core';
-import { Observable, of } from 'rxjs';
-import { delay } from 'rxjs/operators';
-import { REPORTS_MOCK_DATA } from '../data/reports-mock.data';
+import { Observable } from 'rxjs';
+import { ApiHttpService } from '../../../core/services/api-http.service';
 import type { ReportsDashboard } from '../models/reports-dashboard.dto';
 
 @Injectable({ providedIn: 'root' })
 export class ReportsService {
+  constructor(private api: ApiHttpService) {}
+
   getDashboard(): Observable<ReportsDashboard> {
-    return of(REPORTS_MOCK_DATA).pipe(delay(300));
+    return this.api.request<ReportsDashboard>('GET', '/report/summary');
   }
 }

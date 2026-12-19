@@ -1,11 +1,12 @@
 # Hospital Management – Angular Frontend
 
-Angular 18 frontend for the Hospital Management backend (Spring Boot).
+Angular 17.3 single-page app for the Hospital Management backend (Spring Boot). See the [root README](../README.md) for the full-stack overview and module table.
 
 ## Requirements
 
 - **Node.js** v18.19+ (or v20.11+ / v22+)
 - **npm** 8+
+- The backend running on **http://localhost:8080** (with MySQL and Redis)
 
 ## Setup
 
@@ -15,13 +16,11 @@ npm install
 
 ## Development
 
-Start the dev server (default: http://localhost:4200). API calls to `/api/*` are proxied to the backend at http://localhost:8080.
-
 ```bash
 npm start
 ```
 
-Ensure the Spring Boot backend is running on port 8080.
+The dev server runs on **http://localhost:4200**. Requests to `/api/*` are proxied to `http://localhost:8080` with the `/api` prefix stripped (configured in `proxy.conf.json`, enabled in `angular.json` under the `development` configuration).
 
 ## Build
 
@@ -29,16 +28,60 @@ Ensure the Spring Boot backend is running on port 8080.
 npm run build
 ```
 
-Output is in `dist/hospital-management-fe/`.
+Output goes to `dist/hospital-management-fe/`.
 
 ## Features
 
-- **Dummy login** – Any non-empty username signs you in (no real auth).
-- **Dashboard** – Links to all modules.
-- **Patients** – List, add, edit, delete.
-- **Doctors** – List, add, edit, delete.
-- **Appointments** – List, add, edit, delete; “Book” for new patient + appointment.
-- **Billing** – List, add, edit, delete (linked to patients).
-- **Medical records** – List, add, edit, delete (linked to patients and doctors).
+- **Authentication** – Login against `POST /auth/login` and registration via `POST /auth/register`; the JWT is stored in `sessionStorage`, attached by `auth-token.interceptor.ts`, and all app routes are protected by `authGuard`. Signing out clears the local session only (it does not call `POST /auth/logout`, so the token stays valid until it expires). No role-based UI yet.
+- **Dashboard** – Links to every module (patients, doctors, appointments, appointment slots, reports, billing, medical records, treatments, diagnoses).
+- **Patients** – Search, list, view, add, edit, delete.
+- **Doctors** – Search, list, view, add, edit, delete.
+- **Specialities** – List, view, add, edit, delete.
+- **Appointments** – Search, list, view, add, edit, delete; **Book** flow (new patient + appointment, including a "book with paid" option). The service also wraps the backend queue endpoints (`current-patient` / `next`), but no UI uses them yet.
+- **Appointment slots** – Search, generate slots, view and manage doctor time slots.
+- **Diagnoses** – List, view, add, edit, delete.
+- **Treatments** – List, view, add, edit, delete.
+- **Medical records** – Search, list, view, add, edit, delete (linked to patients and doctors).
+- **Billing** – Search, list, view, add, edit, delete (linked to patients).
+- **Reports** – Live analytics dashboard from `GET /report/summary`: KPI cards, patient registrations, gender/speciality breakdowns, top doctors, monthly revenue, appointments by status, and recent billing. Rendered with Chart.js.
+- **Localization** – English and Arabic with RTL support (`assets/i18n/en.json`, `ar.json`, language toggle in the layout).
 
-All data is loaded from and saved to the backend API.
+## UI stack
+
+- Angular 17.3 standalone components with lazy-loaded routes
+- Bootstrap 5, ng-bootstrap, ng-select, Angular CDK/Material
+- Font Awesome icons
+- Chart.js via ng2-charts for the reports dashboard
+- `@ngx-translate/core` for i18n
+- Interceptors in `core/interceptors/`: token attachment, global loading indicator, and API error feedback
+
+## Project structure
+
+```
+src/app/
+├── core/
+│   ├── auth/           # auth service, guard, request/response models
+│   ├── components/     # layout, breadcrumb, dialogs, pagination, etc.
+│   ├── interceptors/   # auth token, loading, API feedback
+│   ├── models/         # shared pagination DTO
+│   ├── services/       # api-http wrapper, loading, locale, confirm dialog
+│   └── utils/          # date and error helpers
+└── pages/
+    ├── login/, register/, dashboard/, reports/
+    ├── patients/, doctors/, specialities/, treatments/, diagnoses/
+    ├── appointments/, time-slots/, billing/, medical-records/
+    └── common/         # hospital datepicker and audit fields DTO
+```
+
+Each feature page under `pages/` contains:
+
+- `components/` — list, view, add, edit components (some also have `book` or shared form components)
+- `models/request/` and `models/response/` — typed DTOs
+- `services/` — `HttpClient`-based API service
+- `utils/` — feature-specific formatting/date helpers
+
+## Known limitations
+
+- **Registration depends on a backend fix** — the API currently requires authentication for `POST /auth/register`.
+- **No unit or component tests** (no `*.spec.ts` files), despite the Karma builder being configured.
+- No environment files — the API base path is hard-coded to `/api` in the services.

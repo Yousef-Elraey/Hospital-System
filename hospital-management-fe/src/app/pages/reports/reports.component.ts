@@ -7,8 +7,9 @@ import { Subject, takeUntil } from 'rxjs';
 import { PageHeaderComponent } from '../../core/components/page-header/page-header.component';
 import { IconComponent } from '../../core/components/icon/icon.component';
 import { CHART_COLORS } from '../../core/theme/module-colors';
+import { LocaleService } from '../../core/services/locale.service';
 import { ReportsService } from './services/reports.service';
-import type { ReportsDashboard } from './models/reports-dashboard.dto';
+import type { CategoryCount, ReportsDashboard } from './models/reports-dashboard.dto';
 
 Chart.register(...registerables);
 
@@ -36,7 +37,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
   specialityChart: ChartData<'bar'> = { labels: [], datasets: [] };
   doctorApptChart: ChartData<'bar'> = { labels: [], datasets: [] };
   revenueChart: ChartData<'line'> = { labels: [], datasets: [] };
-  paymentChart: ChartData<'doughnut'> = { labels: [], datasets: [] };
+  statusChart: ChartData<'doughnut'> = { labels: [], datasets: [] };
 
   barOptions: ChartConfiguration<'bar'>['options'] = {
     responsive: true,
@@ -69,13 +70,19 @@ export class ReportsComponent implements OnInit, OnDestroy {
   constructor(
     private reportsService: ReportsService,
     private translate: TranslateService,
+    private locale: LocaleService,
   ) {}
 
   ngOnInit(): void {
-    this.reportsService.getDashboard().subscribe((data) => {
-      this.dashboard = data;
-      this.loading = false;
-      this.buildCharts();
+    this.reportsService.getDashboard().subscribe({
+      next: (data) => {
+        this.dashboard = data;
+        this.loading = false;
+        this.buildCharts();
+      },
+      error: () => {
+        this.loading = false;
+      },
     });
 
     this.translate.onLangChange.pipe(takeUntil(this.destroy$)).subscribe(() => this.buildCharts());
@@ -92,15 +99,23 @@ export class ReportsComponent implements OnInit, OnDestroy {
     return 'text-muted';
   }
 
-  statusBadgeClass(statusKey: string): string {
-    if (statusKey.includes('paid')) return 'bg-success';
-    if (statusKey.includes('pending')) return 'bg-warning text-dark';
-    if (statusKey.includes('overdue')) return 'bg-danger';
-    return 'bg-info text-dark';
-  }
-
   private t(key: string): string {
     return this.translate.instant(key);
+  }
+
+  private categoryLabel(item: CategoryCount): string {
+    if (item.labelKey) return this.t(item.labelKey);
+    if (this.locale.currentLang === 'ar') return item.labelAr || item.labelEn || '';
+    return item.labelEn || item.labelAr || '';
+  }
+
+  private monthLabel(monthKey: string): string {
+    const [year, month] = monthKey.split('-').map(Number);
+    const date = new Date(year, (month || 1) - 1, 1);
+    return date.toLocaleDateString(this.locale.currentLang === 'ar' ? 'ar' : 'en', {
+      month: 'short',
+      year: 'numeric',
+    });
   }
 
   private buildCharts(): void {
@@ -109,7 +124,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     const d = this.dashboard;
 
     this.patientRegChart = {
-      labels: d.patientRegistrations.map((x) => this.t(x.monthKey)),
+      labels: d.patientRegistrations.map((x) => this.monthLabel(x.monthKey)),
       datasets: [{
         data: d.patientRegistrations.map((x) => x.count),
         backgroundColor: CHART_COLORS.primary,
@@ -118,7 +133,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     };
 
     this.genderChart = {
-      labels: d.patientsByGender.map((x) => this.t(x.labelKey)),
+      labels: d.patientsByGender.map((x) => this.categoryLabel(x)),
       datasets: [{
         data: d.patientsByGender.map((x) => x.count),
         backgroundColor: CHART_COLORS.doughnut,
@@ -126,7 +141,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     };
 
     this.specialityChart = {
-      labels: d.doctorsBySpeciality.map((x) => this.t(x.labelKey)),
+      labels: d.doctorsBySpeciality.map((x) => this.categoryLabel(x)),
       datasets: [{
         data: d.doctorsBySpeciality.map((x) => x.count),
         backgroundColor: CHART_COLORS.secondary,
@@ -135,7 +150,7 @@ export class ReportsComponent implements OnInit, OnDestroy {
     };
 
     this.doctorApptChart = {
-      labels: d.appointmentsByDoctor.map((x) => this.t(x.labelKey)),
+      labels: d.appointmentsByDoctor.map((x) => this.categoryLabel(x)),
       datasets: [{
         data: d.appointmentsByDoctor.map((x) => x.count),
         backgroundColor: CHART_COLORS.info,
@@ -144,31 +159,21 @@ export class ReportsComponent implements OnInit, OnDestroy {
     };
 
     this.revenueChart = {
-      labels: d.revenueExpenses.map((x) => this.t(x.monthKey)),
-      datasets: [
-        {
-          label: this.t('reports.charts.revenue'),
-          data: d.revenueExpenses.map((x) => x.revenue),
-          borderColor: CHART_COLORS.success,
-          backgroundColor: 'rgba(5, 150, 105, 0.1)',
-          fill: true,
-          tension: 0.3,
-        },
-        {
-          label: this.t('reports.charts.expenses'),
-          data: d.revenueExpenses.map((x) => x.expenses),
-          borderColor: CHART_COLORS.danger,
-          backgroundColor: 'rgba(220, 38, 38, 0.1)',
-          fill: true,
-          tension: 0.3,
-        },
-      ],
+      labels: d.monthlyRevenue.map((x) => this.monthLabel(x.monthKey)),
+      datasets: [{
+        label: this.t('reports.charts.revenue'),
+        data: d.monthlyRevenue.map((x) => x.revenue),
+        borderColor: CHART_COLORS.success,
+        backgroundColor: 'rgba(5, 150, 105, 0.1)',
+        fill: true,
+        tension: 0.3,
+      }],
     };
 
-    this.paymentChart = {
-      labels: d.paymentStatus.map((x) => this.t(x.statusKey)),
+    this.statusChart = {
+      labels: d.appointmentsByStatus.map((x) => this.categoryLabel(x)),
       datasets: [{
-        data: d.paymentStatus.map((x) => x.amount),
+        data: d.appointmentsByStatus.map((x) => x.count),
         backgroundColor: [...CHART_COLORS.payment],
       }],
     };
