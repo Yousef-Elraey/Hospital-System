@@ -1,8 +1,6 @@
 package com.hospital.status.specification;
 
-import com.hospital.entity.Appointment;
-import com.hospital.entity.AppointmentStatus;
-import com.hospital.entity.Diagnose;
+import com.hospital.appointment.entity.AppointmentStatus;
 import org.springframework.data.jpa.domain.Specification;
 
 public class AppointmentStatusSpecification {

@@ -8,7 +8,7 @@ import com.hospital.billing.dto.response.GetBillingResponse;
 import com.hospital.billing.dto.response.SearchBillingResponse;
 import com.hospital.billing.dto.response.UpdateBillingResponse;
 import com.hospital.billing.service.BillingService;
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -59,3 +59,4 @@ public class BillingController {
 
 
 }
+

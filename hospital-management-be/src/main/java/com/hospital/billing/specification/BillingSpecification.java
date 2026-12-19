@@ -1,7 +1,6 @@
 package com.hospital.billing.specification;
 
-import com.hospital.entity.Appointment;
-import com.hospital.entity.Billing;
+import com.hospital.billing.entity.Billing;
 import org.springframework.data.jpa.domain.Specification;
 
 public class BillingSpecification {
@@ -19,3 +18,4 @@ public class BillingSpecification {
                         : cb.equal(root.get("amount"), amount);
     }
 }
+

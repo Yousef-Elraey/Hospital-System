@@ -1,6 +1,6 @@
 package com.hospital.speciality.controller;
 
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import com.hospital.patient.dto.request.SearchPatientRequest;
 import com.hospital.patient.dto.response.GetPatientResponse;
 import com.hospital.speciality.dto.request.CreateSpecialityRequest;
@@ -61,3 +61,4 @@ public class SpecialityController {
 
 
 }
+

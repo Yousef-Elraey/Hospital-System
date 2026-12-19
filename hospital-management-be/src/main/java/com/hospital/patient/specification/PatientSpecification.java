@@ -1,6 +1,7 @@
 package com.hospital.patient.specification;
 
-import com.hospital.entity.*;
+import com.hospital.patient.entity.Patient;
+import com.hospital.patient.entity.Gender;
 import org.springframework.data.jpa.domain.Specification;
 
 import java.time.LocalDate;

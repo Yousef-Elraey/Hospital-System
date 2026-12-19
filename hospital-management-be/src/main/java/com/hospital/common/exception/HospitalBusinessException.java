@@ -1,6 +1,7 @@
 package com.hospital.common.exception;
 
 import org.springframework.http.HttpStatus;
+import com.hospital.user.entity.Status;
 
 public class HospitalBusinessException extends RuntimeException {
     private final HttpStatus status;
@@ -20,3 +21,4 @@ public class HospitalBusinessException extends RuntimeException {
         return errorCode;
     }
 }
+

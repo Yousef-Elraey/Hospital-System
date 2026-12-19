@@ -1,6 +1,6 @@
 package com.hospital.user.repository;
 
-import com.hospital.entity.User;
+import com.hospital.user.entity.User;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;

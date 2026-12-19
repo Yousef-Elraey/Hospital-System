@@ -7,7 +7,7 @@ import com.hospital.diagnose.dto.response.CreateDiagnoseResponse;
 import com.hospital.diagnose.dto.response.GetDiagnoseResponse;
 import com.hospital.diagnose.dto.response.UpdateDiagnoseResponse;
 import com.hospital.diagnose.service.DiagnoseService;
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
@@ -52,3 +52,4 @@ public class DiagnoseController {
     }
 
 }
+

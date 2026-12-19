@@ -1,6 +1,6 @@
 package com.hospital.diagnose.repository;
 
-import com.hospital.entity.Diagnose;
+import com.hospital.diagnose.entity.Diagnose;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.stereotype.Repository;

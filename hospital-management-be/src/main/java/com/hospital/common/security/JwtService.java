@@ -1,6 +1,6 @@
 package com.hospital.common.security;
 
-import com.hospital.entity.User;
+import com.hospital.user.entity.User;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.io.Decoders;
@@ -109,3 +109,4 @@ public class JwtService {
                 claims -> claims.get("role", String.class));
     }
 }
+

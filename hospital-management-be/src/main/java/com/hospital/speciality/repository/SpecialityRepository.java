@@ -1,6 +1,6 @@
 package com.hospital.speciality.repository;
 
-import com.hospital.entity.Speciality;
+import com.hospital.speciality.entity.Speciality;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

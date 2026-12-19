@@ -8,9 +8,9 @@ import com.hospital.appointment.dto.response.GetAppointmentResponse;
 import com.hospital.appointment.dto.response.SearchAppointmentResponse;
 import com.hospital.appointment.dto.response.UpdateAppointmentResponse;
 import com.hospital.appointment.service.AppointmentService;
-import com.hospital.dto.BookRequestDto;
-import com.hospital.dto.BookResponseDto;
-import com.hospital.dto.PageResponse;
+import com.hospital.appointment.dto.request.BookRequestDto;
+import com.hospital.appointment.dto.response.BookResponseDto;
+import com.hospital.common.dto.PageResponse;
 import com.hospital.patient.dto.response.GetPatientResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.servlet.http.HttpServletRequest;
@@ -90,3 +90,4 @@ public class AppointmentController {
         return new ResponseEntity<>(appointmentService.next(), HttpStatus.OK);
     }
 }
+

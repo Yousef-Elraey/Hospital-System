@@ -6,6 +6,7 @@ import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
 
 import java.time.LocalDateTime;
+import com.hospital.user.entity.Status;
 
 @Data
 @NoArgsConstructor
@@ -18,3 +19,4 @@ public class ErrorResponseDto {
     private String message;
     private String path;
 }
+

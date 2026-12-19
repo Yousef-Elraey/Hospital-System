@@ -1,6 +1,6 @@
 package com.hospital.common.security;
 
-import com.hospital.entity.User;
+import com.hospital.user.entity.User;
 import com.hospital.user.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.core.userdetails.UserDetails;

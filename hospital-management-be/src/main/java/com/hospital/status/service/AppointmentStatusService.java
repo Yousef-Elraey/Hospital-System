@@ -1,9 +1,8 @@
 package com.hospital.status.service;
 
 import com.hospital.common.exception.HospitalBusinessException;
-import com.hospital.dto.PageResponse;
-import com.hospital.entity.AppointmentStatus;
-import com.hospital.entity.Speciality;
+import com.hospital.common.dto.PageResponse;
+import com.hospital.appointment.entity.AppointmentStatus;
 import com.hospital.speciality.specification.SpecialitySpecification;
 import com.hospital.status.dto.request.SearchAppointmentStatusRequest;
 import com.hospital.status.dto.response.StatusResponseDto;

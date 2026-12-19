@@ -1,7 +1,7 @@
 package com.hospital.common.security;
 
-import com.hospital.entity.Role;
-import com.hospital.entity.User;
+import com.hospital.user.entity.Role;
+import com.hospital.user.entity.User;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;

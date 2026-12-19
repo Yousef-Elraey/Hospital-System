@@ -7,8 +7,8 @@ import com.hospital.doctor.dto.response.CreateDoctorResponse;
 import com.hospital.doctor.dto.response.GetDoctorResponse;
 import com.hospital.doctor.dto.response.UpdateDoctorResponse;
 import com.hospital.doctor.service.DoctorService;
-import com.hospital.dto.PageResponse;
-import com.hospital.medical_record.dto.request.CreateMedicalRecordRequest;
+import com.hospital.common.dto.PageResponse;
+import com.hospital.medicalrecord.dto.request.CreateMedicalRecordRequest;
 import com.hospital.patient.dto.response.GetPatientResponse;
 import io.swagger.v3.oas.annotations.security.SecurityRequirement;
 import jakarta.validation.Valid;
@@ -64,3 +64,4 @@ private final DoctorService doctorService;
 
 
 }
+

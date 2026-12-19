@@ -1,6 +1,6 @@
 package com.hospital.treatment.controller;
 
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import com.hospital.treatment.dto.request.CreateTreatmentRequest;
 import com.hospital.treatment.dto.request.SearchTreatmentRequest;
 import com.hospital.treatment.dto.request.UpdateTreatmentRequest;
@@ -51,3 +51,4 @@ public class TreatmentController {
     }
 
 }
+

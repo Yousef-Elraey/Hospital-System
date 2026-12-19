@@ -1,7 +1,7 @@
 package com.hospital.user.dto.request;
 
-import com.hospital.entity.Role;
-import com.hospital.entity.Status;
+import com.hospital.user.entity.Role;
+import com.hospital.user.entity.Status;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;

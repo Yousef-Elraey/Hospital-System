@@ -1,6 +1,6 @@
 package com.hospital.doctor.dto.response;
 
-import com.hospital.entity.Speciality;
+import com.hospital.speciality.entity.Speciality;
 import lombok.Getter;
 import lombok.Setter;
 import lombok.experimental.Accessors;

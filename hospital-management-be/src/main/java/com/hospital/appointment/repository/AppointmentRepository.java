@@ -1,6 +1,6 @@
 package com.hospital.appointment.repository;
 
-import com.hospital.entity.Appointment;
+import com.hospital.appointment.entity.Appointment;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;

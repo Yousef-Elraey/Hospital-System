@@ -1,7 +1,7 @@
 package com.hospital.user.specification;
 
-import com.hospital.entity.Role;
-import com.hospital.entity.User;
+import com.hospital.user.entity.Role;
+import com.hospital.user.entity.User;
 import org.springframework.data.jpa.domain.Specification;
 
 public class UserSpecification {

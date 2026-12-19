@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 import lombok.experimental.Accessors;
+import com.hospital.user.entity.Role;
 
 @Data
 @AllArgsConstructor
@@ -14,3 +15,4 @@ public class AuthenticatedUser {
     private String role;
 
 }
+

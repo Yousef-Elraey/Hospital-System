@@ -1,6 +1,6 @@
 package com.hospital.appointment.dto.response;
 
-import com.hospital.entity.AppointmentType;
+import com.hospital.appointment.entity.AppointmentType;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

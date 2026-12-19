@@ -1,8 +1,8 @@
 package com.hospital.patient.controller;
 
 import com.hospital.doctor.dto.response.GetDoctorResponse;
-import com.hospital.dto.PageResponse;
-import com.hospital.medical_record.dto.response.GetMedicalRecordResponse;
+import com.hospital.common.dto.PageResponse;
+import com.hospital.medicalrecord.dto.response.GetMedicalRecordResponse;
 import com.hospital.patient.dto.request.CreatePatientRequest;
 import com.hospital.patient.dto.request.SearchPatientRequest;
 import com.hospital.patient.dto.request.UpdatePatientRequest;
@@ -71,3 +71,4 @@ public class PatientController {
 
 
 }
+

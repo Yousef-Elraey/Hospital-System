@@ -1,6 +1,6 @@
 package com.hospital.status.controller;
 
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import com.hospital.status.dto.request.SearchAppointmentStatusRequest;
 import com.hospital.status.dto.response.StatusResponseDto;
 import com.hospital.status.service.AppointmentStatusService;
@@ -29,3 +29,4 @@ private final AppointmentStatusService appointmentStatusService;
 }
 
 }
+

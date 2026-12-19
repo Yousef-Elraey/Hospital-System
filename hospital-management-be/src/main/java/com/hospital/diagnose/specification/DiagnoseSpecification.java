@@ -1,7 +1,6 @@
 package com.hospital.diagnose.specification;
 
-import com.hospital.entity.Appointment;
-import com.hospital.entity.Diagnose;
+import com.hospital.diagnose.entity.Diagnose;
 import org.springframework.data.jpa.domain.Specification;
 
 public class DiagnoseSpecification {

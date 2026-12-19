@@ -1,6 +1,6 @@
 package com.hospital.user.controller;
 
-import com.hospital.dto.PageResponse;
+import com.hospital.common.dto.PageResponse;
 import com.hospital.user.dto.request.UpdateUserRequest;
 import com.hospital.user.dto.request.UserSearchRequest;
 import com.hospital.user.dto.response.GetUserResponse;
@@ -48,3 +48,4 @@ public class UserController {
         return new ResponseEntity<>("user deleted successfully", HttpStatus.NO_CONTENT);
     }
 }
+

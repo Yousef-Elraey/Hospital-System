@@ -1,6 +1,6 @@
 package com.hospital.user.dto.request;
 
-import com.hospital.entity.Role;
+import com.hospital.user.entity.Role;
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;

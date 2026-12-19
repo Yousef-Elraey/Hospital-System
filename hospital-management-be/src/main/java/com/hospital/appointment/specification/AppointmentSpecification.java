@@ -1,7 +1,6 @@
 package com.hospital.appointment.specification;
 
-import com.hospital.entity.Appointment;
-import com.hospital.entity.User;
+import com.hospital.appointment.entity.Appointment;
 import org.springframework.data.jpa.domain.Specification;
 
 public class AppointmentSpecification {
@@ -26,3 +25,4 @@ public class AppointmentSpecification {
                         : cb.equal(root.get("status").get("id"), statusId);
     }
 }
+

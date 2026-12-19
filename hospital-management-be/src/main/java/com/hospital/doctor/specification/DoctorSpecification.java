@@ -1,8 +1,6 @@
 package com.hospital.doctor.specification;
 
-import com.hospital.entity.Appointment;
-import com.hospital.entity.Diagnose;
-import com.hospital.entity.Doctor;
+import com.hospital.doctor.entity.Doctor;
 import org.springframework.data.jpa.domain.Specification;
 
 public class DoctorSpecification {
@@ -32,3 +30,4 @@ public class DoctorSpecification {
                         "%" + contactNumber.toLowerCase() + "%");
     }
 }
+
