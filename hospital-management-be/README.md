@@ -21,24 +21,40 @@ Redis is recommended, not strictly required at runtime: the JWT blacklist check 
 
 ## Configuration
 
-Settings live in `src/main/resources/application.properties`:
+Settings live in `src/main/resources/application.properties`. Every environment-specific value can be overridden with an environment variable; secrets have no defaults and must be provided at runtime:
 
-| Property | Notes |
-| --- | --- |
-| `spring.datasource.url` | Defaults to `jdbc:mysql://172.26.80.1:3306/hospital_data` — change to your host |
-| `spring.datasource.username` / `password` | Read from env vars `DB_USERNAME` / `DB_PASSWORD` |
-| `spring.data.redis.host` / `port` | Defaults to `localhost:6379` — change to your host |
-| `spring.data.redis.timeout` / `connect-timeout` | `2s` so an unreachable Redis fails fast instead of hanging requests |
-| `jwt.secret`, `jwt.expiration` | Signing key and token lifetime (ms); default 20 hours |
-| `spring.flyway.enabled` | `true`; schema is managed by `db/migration/V1__init_db.sql`, `ddl-auto=none` |
+| Property | Env var / default | Notes |
+| --- | --- | --- |
+| `spring.datasource.url` | `DB_HOST` (`172.26.80.1`), `DB_PORT` (`3306`), `DB_NAME` (`hospital_data`) | MySQL 8 URL with `useSSL=false`, `allowPublicKeyRetrieval=true`, `serverTimezone=UTC`, `characterEncoding=UTF-8` for local development; override `SPRING_DATASOURCE_URL` where TLS is required |
+| `spring.datasource.username` / `password` | `DB_USERNAME` / `DB_PASSWORD` (required) | No defaults |
+| `spring.datasource.hikari.*` | `DB_POOL_MAX_SIZE` (`10`), `DB_POOL_MIN_IDLE` (`2`), `DB_CONNECTION_TIMEOUT_MS` (`30000`) | Connection pool tuning |
+| `spring.data.redis.host` / `port` | `REDIS_HOST` (`localhost`), `REDIS_PORT` (`6379`) | |
+| `spring.data.redis.timeout` / `connect-timeout` | `REDIS_TIMEOUT` / `REDIS_CONNECT_TIMEOUT` (`2s`) | Fail fast when Redis is unavailable |
+| `jwt.secret` | `JWT_SECRET` (required) | Base64-encoded key that decodes to at least 32 bytes, e.g. `openssl rand -base64 32` |
+| `jwt.expiration` | `JWT_EXPIRATION_MS` (`72000000`) | Token lifetime in milliseconds (20 hours) |
+| `server.port` | `SERVER_PORT` (`8080`) | |
+| `spring.flyway.enabled` | `true` | Schema managed by `db/migration/V1__init_db.sql`, `ddl-auto=none` |
+| `spring.jpa.open-in-view` / `show-sql` | `false` / `false` | No lazy loading during rendering; SQL logging is off by default |
 
 ## Running
 
 ```bash
+# bash / Git Bash
 export DB_USERNAME=root
 export DB_PASSWORD=yourpassword
+export JWT_SECRET="$(openssl rand -base64 32)"
 ./mvnw spring-boot:run        # Windows: mvnw.cmd spring-boot:run
 ```
+
+```powershell
+# PowerShell
+$env:DB_USERNAME = "root"
+$env:DB_PASSWORD = "yourpassword"
+$env:JWT_SECRET = [Convert]::ToBase64String((1..32 | ForEach-Object { [byte](Get-Random -Maximum 256) }))
+.\mvnw.cmd spring-boot:run
+```
+
+`DB_HOST`, `DB_PORT`, `DB_NAME`, `REDIS_HOST`, `REDIS_PORT`, `JWT_EXPIRATION_MS`, and `SERVER_PORT` are optional and fall back to the defaults above.
 
 The API starts on **http://localhost:8080**.
 
@@ -79,6 +95,7 @@ Cross-feature references (e.g. an appointment pointing at a patient) are explici
 - Create: `POST {prefix}/{plural}` (e.g. `POST /patient/patients`).
 - Update: `PUT {prefix}/update` with the id in the request body.
 - Delete: `DELETE {prefix}/{id}`.
+- Booking: `POST /appointment/book` and `POST /appointment/book-with-paid` require `timeSlotsId` from `GET /time-slots/available/{doctorId}`; the slot must be `AVAILABLE` and belong to the requested doctor, and booking marks it `BOOKED`.
 - See Swagger UI or the root README table for the complete endpoint list.
 
 ## Database migrations
@@ -94,12 +111,14 @@ Flyway creates the schema on first start from `src/main/resources/db/migration/V
 - `HospitalSystemApplicationTests` — context load (requires the configured MySQL and Redis instances).
 - `ReportServiceTest` — unit tests for the reports aggregation and trend logic (no database required).
 - `JwtFilterTest` — verifies revoked tokens are rejected and that a Redis outage does not block requests.
+- `AppointmentServiceBookTest` — verifies booking links + marks the chosen slot `BOOKED` and rejects unavailable or wrong-doctor slots.
 
-Run without a database: `./mvnw -Dtest=ReportServiceTest,JwtFilterTest test`.
+Run without a database: `./mvnw -Dtest=ReportServiceTest,JwtFilterTest,AppointmentServiceBookTest test`.
 
 ## Known limitations
 
 - Token revocation is fail-open: when Redis is down, requests are allowed without the blacklist check and revocations are not enforced.
 - No role-based access control.
-- `jwt.secret` and the DB/Redis hosts are hard-coded in `application.properties`.
+- The local-development JDBC default uses `useSSL=false`; override `SPRING_DATASOURCE_URL` when connecting over TLS.
+- No `.env` loader or secrets manager: credentials and `JWT_SECRET` must be exported in the process environment.
 - No Docker or CI configuration.

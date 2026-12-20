@@ -7,6 +7,7 @@ import com.hospital.timeslot.dto.request.GenerateTimeSlotsRequest;
 import com.hospital.timeslot.dto.request.SearchTimeSlotsRequest;
 import com.hospital.timeslot.dto.request.UpdateTimeSlotsRequest;
 import com.hospital.timeslot.dto.response.CreateTimeSlotsResponse;
+import com.hospital.timeslot.dto.response.GenerateTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.GetTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.SearchTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.UpdateTimeSlotsResponse;
@@ -62,9 +63,8 @@ public class TimeSlotsController {
     }
 
     @PostMapping("/generate")
-    public ResponseEntity<String> generateTimeSlots(@Valid @RequestBody GenerateTimeSlotsRequest request) {
-        timeSlotsService.generateTimeSlots(request);
-        return new ResponseEntity<>("time slots generated", HttpStatus.CREATED);
+    public ResponseEntity<GenerateTimeSlotsResponse> generateTimeSlots(@Valid @RequestBody GenerateTimeSlotsRequest request) {
+        return new ResponseEntity<>(timeSlotsService.generateTimeSlots(request), HttpStatus.CREATED);
     }
 
     @GetMapping("/available/{doctorId}")

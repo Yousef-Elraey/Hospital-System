@@ -52,32 +52,37 @@
     }
   </div>
 
-  <div class="mb-3">
-    <app-required-form-label labelKey="appointments.date" />
-    <app-hospital-datepicker
-      [ngModel]="dateStr"
-      (ngModelChange)="dateStrChange.emit($event)"
-      [name]="dateName"
+  <div class="mb-3 span-full">
+    <app-required-form-label labelKey="appointments.timeSlot" [htmlFor]="slotInputId" />
+    <ng-select
+      [id]="slotInputId"
+      class="w-100"
+      [items]="slotOptions"
+      bindLabel="label"
+      bindValue="value"
+      [ngModel]="slotId"
+      (ngModelChange)="onSlotChange($event)"
+      [name]="slotName"
+      [clearable]="true"
+      [searchable]="true"
+      [loading]="slotsLoading"
+      [disabled]="!doctorId"
+      [placeholder]="(!doctorId ? 'appointments.selectDoctorFirst' : 'appointments.selectTimeSlot') | translate"
+      #slotRef="ngModel"
       required
-      [minDate]="minDate"
-      [maxDate]="maxDate"
-      [inputClass]="{ 'is-invalid': apptDateRef.invalid && (apptDateRef.touched || submitted) }"
-      [errorMessage]="(apptDateRef.invalid && (apptDateRef.touched || submitted)) ? ('validation.required' | translate) : ''"
-      #apptDateRef="ngModel"
+      [ngClass]="{ 'is-invalid': slotRef.invalid && (slotRef.touched || submitted) }"
     />
-  </div>
-
-  <div class="mb-3">
-    <app-required-form-label labelKey="appointments.time" [htmlFor]="timeInputId" />
-    <app-appointment-time-picker
-      [id]="timeInputId"
-      [ngModel]="time"
-      (ngModelChange)="timeChange.emit($event)"
-      [name]="timeName"
-      required
-      #apptTimeRef="ngModel"
-    />
-    @if (apptTimeRef.invalid && (apptTimeRef.touched || submitted)) {
+    @if (slotsLoading) {
+      <div class="form-text">
+        <i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i>
+        {{ 'appointments.loadingSlots' | translate }}
+      </div>
+    } @else if (doctorId && slotsLoaded && slotOptions.length === 0) {
+      <div class="form-text text-muted">
+        {{ (slotsLoadFailed ? 'appointments.slotsLoadFailed' : 'appointments.noAvailableSlots') | translate }}
+      </div>
+    }
+    @if (slotRef.invalid && (slotRef.touched || submitted)) {
       <div class="invalid-feedback d-block">{{ 'validation.required' | translate }}</div>
     }
   </div>

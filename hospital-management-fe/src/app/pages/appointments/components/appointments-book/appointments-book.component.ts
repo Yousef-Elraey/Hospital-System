@@ -11,13 +11,10 @@ import type { BookAppointmentRequest } from '../../models/request/book-appointme
 import type { CreatePatientRequest } from '../../../patients/models/request/create-patient-request.dto';
 import type { CreatePatientResponse } from '../../../patients/models/response/create-patient-response.dto';
 import type { DoctorResponse } from '../../../doctors/models/response/doctor-response.dto';
+import type { AvailableSlotResponse } from '../../models/response/available-slot-response.dto';
 import { PageHeaderComponent } from '../../../../core/components/page-header/page-header.component';
-import { combineAppointmentIsoDateAndTime } from '../../utils/date-form';
 import { parseDisplayDateToIso } from '../../../../core/utils/display-date';
 import { LocaleService } from '../../../../core/services/locale.service';
-import { HospitalDatepickerComponent } from '../../../common/components/hospital-datepicker/hospital-datepicker.component';
-import { APPOINTMENT_MAX_NGB } from '../../utils/appointment-ngb-date';
-import { NgbDate } from '@ng-bootstrap/ng-bootstrap';
 import { PatientFormFieldsComponent } from '../../../patients/components/patient-form-fields/patient-form-fields.component';
 import { switchMap } from 'rxjs';
 import { AppointmentDetailsFormComponent } from '../appointment-details-form/appointment-details-form.component';
@@ -32,7 +29,6 @@ import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
     TranslateModule,
     PageHeaderComponent,
     PatientFormFieldsComponent,
-    HospitalDatepickerComponent,
     NgSelectModule,
     AppointmentDetailsFormComponent,
   ],
@@ -41,11 +37,6 @@ import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
 })
 export class AppointmentsBookComponent implements OnInit {
   private readonly phoneRegex = /^01[0-9]{9}$/;
-  readonly apptMinNgb = (() => {
-    const now = new Date();
-    return new NgbDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  })();
-  readonly apptMaxNgb = APPOINTMENT_MAX_NGB;
 
   doctors: DoctorResponse[] = [];
   doctorSelectOptions: { value: number; label: string }[] = [];
@@ -58,12 +49,11 @@ export class AppointmentsBookComponent implements OnInit {
     appointmentTiming: '',
     appointmentType: 'INITIAL_CONSULTATION',
     doctorId: null as unknown as number,
+    timeSlotsId: undefined,
     statusId: 'PENDING',
   };
   currentStep = 1;
   newPatientDobDateStr = '';
-  bookApptDateStr = '';
-  bookApptTime = '';
 
   constructor(
     private appointmentService: AppointmentService, private doctorService: DoctorService, private patientService: PatientService,
@@ -76,6 +66,12 @@ export class AppointmentsBookComponent implements OnInit {
       this.doctors = response.data ?? [];
       this.doctorSelectOptions = this.doctors.map((x) => ({ value: x.id!, label: x.name }));
     });
+  }
+
+  onSlotSelected(slot: AvailableSlotResponse | null): void {
+    this.bookModel.timeSlotsId = slot?.id;
+    this.bookModel.appointmentTiming = slot ? `${slot.day}T${slot.start.slice(0, 5)}` : '';
+    if (slot?.appointmentType) this.bookModel.appointmentType = slot.appointmentType;
   }
 
   bookWithoutPaid(form: NgForm): void {
@@ -91,15 +87,16 @@ export class AppointmentsBookComponent implements OnInit {
       form.control.markAllAsTouched();
       return;
     }
+    if (!this.bookModel.timeSlotsId || !this.bookModel.appointmentTiming) {
+      form.control.markAllAsTouched();
+      return;
+    }
     const dobIso = parseDisplayDateToIso(this.newPatientDobDateStr, this.locale.currentLang);
     if (!dobIso) return;
     this.bookModel.patientName = this.newPatientModel.name ?? '';
     this.bookModel.patientGender = this.newPatientModel.gender ?? '';
     this.bookModel.patientPhone = this.newPatientModel.phone ?? '';
     this.bookModel.patientDateOfBirth = dobIso;
-    const iso = parseDisplayDateToIso(this.bookApptDateStr, this.locale.currentLang);
-    if (!iso) return;
-    this.bookModel.appointmentTiming = combineAppointmentIsoDateAndTime(iso, this.bookApptTime);
     const createPatientRequest: CreatePatientRequest = {
       name: this.bookModel.patientName ?? '',
       gender: this.bookModel.patientGender ?? '',
@@ -138,6 +135,7 @@ export class AppointmentsBookComponent implements OnInit {
       appointmentTiming: this.bookModel.appointmentTiming ?? '',
       appointmentType: this.bookModel.appointmentType,
       doctorId: this.bookModel.doctorId as number,
+      timeSlotsId: this.bookModel.timeSlotsId as number,
       statusId: this.bookModel.statusId,
     };
     return paid ? this.appointmentService.bookAppointmentWithPaid(request) : this.appointmentService.bookAppointment(request);

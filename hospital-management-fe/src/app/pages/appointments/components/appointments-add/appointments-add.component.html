@@ -19,19 +19,16 @@
     <form #formRef="ngForm" (ngSubmit)="bookWithoutPaid(formRef)">
       <app-appointment-details-form
         [doctorSelectOptions]="doctorSelectOptions"
-        [minDate]="apptMinNgb"
-        [maxDate]="apptMaxNgb"
         [(doctorId)]="model.doctorId"
         [(appointmentType)]="model.appointmentType"
-        [(dateStr)]="apptDateStr"
-        [(time)]="apptTime"
+        [(slotId)]="slotId"
+        (slotSelected)="onSlotSelected($event)"
         doctorName="doctorId"
         appointmentTypeName="appointmentType"
-        dateName="apptDate"
-        timeName="apptTime"
+        slotName="timeSlotId"
         doctorInputId="apptDoctor"
         appointmentTypeInputId="apptType"
-        timeInputId="apptTime"
+        slotInputId="apptTimeSlot"
         [submitted]="formRef.submitted"
       />
       @if (!selectedPatient) {

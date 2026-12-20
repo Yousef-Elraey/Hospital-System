@@ -37,8 +37,8 @@ Output goes to `dist/hospital-management-fe/`.
 - **Patients** – Search, list, view, add, edit, delete.
 - **Doctors** – Search, list, view, add, edit, delete.
 - **Specialities** – List, view, add, edit, delete.
-- **Appointments** – Search, list, view, add, edit, delete; **Book** flow (new patient + appointment, including a "book with paid" option). The service also wraps the backend queue endpoints (`current-patient` / `next`), but no UI uses them yet.
-- **Appointment slots** – Search, generate slots, view and manage doctor time slots.
+- **Appointments** – Search, list, view, add, edit, delete; **Add** and **Book** flows pick a doctor's available time slot from `GET /time-slots/available/{doctorId}` (filtered by appointment type) instead of entering a free date/time, and submit its `timeSlotsId`. The Book flow creates the patient + appointment, including a "book with paid" option. The service also wraps the backend queue endpoints (`current-patient` / `next`), but no UI uses them yet.
+- **Appointment slots** – Generate slots (real `POST /time-slots/generate`), and a list page for doctor time slots.
 - **Diagnoses** – List, view, add, edit, delete.
 - **Treatments** – List, view, add, edit, delete.
 - **Medical records** – Search, list, view, add, edit, delete (linked to patients and doctors).
@@ -82,6 +82,7 @@ Each feature page under `pages/` contains:
 
 ## Known limitations
 
+- **Appointment slots list still uses dummy data** — `AppointmentSlotService.getSlots` / `deleteSlot` / `deleteSlotsByDoctor` return an in-memory array (only `generateSlots` calls the API). The appointment create/book flows use the real `GET /time-slots/available/{doctorId}` endpoint.
 - **Registration depends on a backend fix** — the API currently requires authentication for `POST /auth/register`.
 - **No unit or component tests** (no `*.spec.ts` files), despite the Karma builder being configured.
 - No environment files — the API base path is hard-coded to `/api` in the services.

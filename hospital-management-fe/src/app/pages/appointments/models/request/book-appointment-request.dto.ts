@@ -9,5 +9,6 @@ export interface BookAppointmentRequest {
   appointmentTiming: string;
   appointmentType?: AppointmentType;
   doctorId: number;
+  timeSlotsId: number;
   statusId?: string;
 }

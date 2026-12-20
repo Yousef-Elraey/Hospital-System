@@ -9,15 +9,11 @@ import { DoctorService } from '../../../doctors/services/doctor.service';
 import { PatientService } from '../../../patients/services/patient.service';
 import type { AppointmentType } from '../../models/request/appointment-type.dto';
 import type { BookAppointmentRequest } from '../../models/request/book-appointment-request.dto';
+import type { AvailableSlotResponse } from '../../models/response/available-slot-response.dto';
 import type { DoctorResponse } from '../../../doctors/models/response/doctor-response.dto';
 import type { PatientResponse } from '../../../patients/models/response/patient-response.dto';
 import { PageHeaderComponent } from '../../../../core/components/page-header/page-header.component';
-import { combineAppointmentIsoDateAndTime } from '../../utils/date-form';
-import { parseDisplayDateToIso } from '../../../../core/utils/display-date';
 import { LocaleService } from '../../../../core/services/locale.service';
-import { HospitalDatepickerComponent } from '../../../common/components/hospital-datepicker/hospital-datepicker.component';
-import { APPOINTMENT_MAX_NGB } from '../../utils/appointment-ngb-date';
-import { NgbDate } from '@ng-bootstrap/ng-bootstrap';
 import { AppointmentDetailsFormComponent } from '../appointment-details-form/appointment-details-form.component';
 import { RequiredFormLabelComponent } from '../../../../core/components/required-form-label/required-form-label.component';
 import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
@@ -30,7 +26,6 @@ import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
     FormsModule,
     TranslateModule,
     PageHeaderComponent,
-    HospitalDatepickerComponent,
     NgSelectModule,
     AppointmentDetailsFormComponent,
     RequiredFormLabelComponent,
@@ -39,12 +34,6 @@ import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
   styleUrls: ['./appointments-add.component.css'],
 })
 export class AppointmentsAddComponent implements OnInit {
-  readonly apptMinNgb = (() => {
-    const now = new Date();
-    return new NgbDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  })();
-  readonly apptMaxNgb = APPOINTMENT_MAX_NGB;
-
   doctors: DoctorResponse[] = [];
   patients: PatientResponse[] = [];
   doctorSelectOptions: { value: number; label: string }[] = [];
@@ -54,8 +43,9 @@ export class AppointmentsAddComponent implements OnInit {
     patientId: number | null;
     appointmentType: AppointmentType;
   } = { doctorId: null, patientId: null, appointmentType: 'INITIAL_CONSULTATION' };
-  apptDateStr = '';
-  apptTime = '';
+  slotId: number | undefined = undefined;
+  appointmentTiming = '';
+  selectedSlot: AvailableSlotResponse | null = null;
   selectedPatient: { id: number; name: string; phone: string } | null = null;
 
   constructor(
@@ -90,6 +80,13 @@ export class AppointmentsAddComponent implements OnInit {
     });
   }
 
+  onSlotSelected(slot: AvailableSlotResponse | null): void {
+    this.selectedSlot = slot;
+    this.slotId = slot?.id;
+    this.appointmentTiming = slot ? `${slot.day}T${slot.start.slice(0, 5)}` : '';
+    if (slot?.appointmentType) this.model.appointmentType = slot.appointmentType;
+  }
+
   bookWithoutPaid(form: NgForm): void {
     this.bookInternal(form, false);
   }
@@ -103,14 +100,16 @@ export class AppointmentsAddComponent implements OnInit {
       form.control.markAllAsTouched();
       return;
     }
-    const iso = parseDisplayDateToIso(this.apptDateStr, this.locale.currentLang);
-    if (!iso) return;
-    const timing = combineAppointmentIsoDateAndTime(iso, this.apptTime);
+    if (!this.selectedSlot || !this.appointmentTiming) {
+      form.control.markAllAsTouched();
+      return;
+    }
     const request: BookAppointmentRequest = {
       patientId: this.model.patientId ?? undefined,
       doctorId: this.model.doctorId!,
-      appointmentTiming: timing,
+      appointmentTiming: this.appointmentTiming,
       appointmentType: this.model.appointmentType,
+      timeSlotsId: this.selectedSlot.id,
       statusId: 'PENDING',
     };
     const call = paid ? this.appointmentService.bookAppointmentWithPaid(request) : this.appointmentService.bookAppointment(request);

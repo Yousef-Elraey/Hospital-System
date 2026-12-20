@@ -21,6 +21,7 @@ import com.hospital.doctor.entity.Doctor;
 import com.hospital.appointment.entity.Appointment;
 import com.hospital.appointment.entity.AppointmentStatus;
 import com.hospital.timeslot.entity.TimeSlots;
+import com.hospital.timeslot.entity.TimeSlotsStatus;
 import com.hospital.common.dto.PageResponse;
 import com.hospital.appointment.dto.request.BookRequestDto;
 import com.hospital.appointment.dto.response.BookResponseDto;
@@ -38,6 +39,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
@@ -196,14 +198,12 @@ public class AppointmentService {
 
     }
 
+    @Transactional
     public BookResponseDto book(BookRequestDto bookRequestDto) {
-        Optional<TimeSlots> timeSlotsOp = timeSlotsRepository.findById(bookRequestDto.getTimeSlotsId());
+        TimeSlots timeSlots = resolveAvailableTimeSlot(bookRequestDto);
         Optional<Patient> patientOp = patientRepository.findById(bookRequestDto.getPatientId());
         Optional<Doctor> doctorOp = doctorRepository.findById(bookRequestDto.getDoctorId());
         Optional<AppointmentStatus> appointmentStatusOp = appointmentStatusRepository.findById(1L);
-        if (timeSlotsOp.isEmpty()) {
-            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.TIME_SLOTS_NOT_FOUND.name(), "no time slots found");
-        }
         if (patientOp.isEmpty()) {
             throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.PATIENT_NOT_FOUND.name()
                     ,"patient with id ("+bookRequestDto.getPatientId()+") not found");
@@ -220,9 +220,10 @@ public class AppointmentService {
                 .setAppointmentType(bookRequestDto.getAppointmentType())
                 .setPatient(patientOp.get())
                 .setDoctor(doctorOp.get())
-                .setTimeSlots(timeSlotsOp.get())
+                .setTimeSlots(timeSlots)
                 .setStatus(appointmentStatusOp.get());
         appointmentRepository.save(appointment);
+        markTimeSlotBooked(timeSlots);
 
         List<Appointment> appointments = appointmentRepository.appointmentsStatusNewPaidPending();
         if (appointments.isEmpty())
@@ -236,38 +237,76 @@ public class AppointmentService {
 
     }
 
+    @Transactional
     public BookResponseDto bookWithPaid(BookRequestDto bookRequestDto) {
+        TimeSlots timeSlots = resolveAvailableTimeSlot(bookRequestDto);
 
-        if (patientRepository.findById(bookRequestDto.getPatientId()).isEmpty()) {
-            throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.PATIENT_NOT_FOUND.name()
-                    ,"patient with id ("+bookRequestDto.getPatientId()+") not found");
+        Optional<Patient> patientOp = patientRepository.findById(bookRequestDto.getPatientId());
+        if (patientOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.PATIENT_NOT_FOUND.name(),
+                    "patient with id (" + bookRequestDto.getPatientId() + ") not found");
         }
-        if (doctorRepository.findById(bookRequestDto.getDoctorId()).isEmpty()) {
-            throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.DOCTOR_NOT_FOUND.name()
-                    ,"doctor with id ("+bookRequestDto.getDoctorId()+") not found");
+        Optional<Doctor> doctorOp = doctorRepository.findById(bookRequestDto.getDoctorId());
+        if (doctorOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.DOCTOR_NOT_FOUND.name(),
+                    "doctor with id (" + bookRequestDto.getDoctorId() + ") not found");
         }
-        if (appointmentStatusRepository.findById(2L).isEmpty()) {
+        Optional<AppointmentStatus> appointmentStatusOp = appointmentStatusRepository.findById(2L);
+        if (appointmentStatusOp.isEmpty()) {
             throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(), "invalid status id");
         }
 
         Appointment appointment = new Appointment();
         appointment.setTiming(bookRequestDto.getAppointmentTiming())
                 .setAppointmentType(bookRequestDto.getAppointmentType())
-                .setPatient(patientRepository.findById(bookRequestDto.getPatientId()).get())
-                .setDoctor(doctorRepository.findById(bookRequestDto.getDoctorId()).get())
-                .setStatus(appointmentStatusRepository.findById(2L).get())
+                .setPatient(patientOp.get())
+                .setDoctor(doctorOp.get())
+                .setTimeSlots(timeSlots)
+                .setStatus(appointmentStatusOp.get())
                 .setCreatedAt(LocalDateTime.now())
                 .setUpdatedAt(LocalDateTime.now());
-                  appointmentRepository.save(appointment);
+        appointmentRepository.save(appointment);
+        markTimeSlotBooked(timeSlots);
 
         List<Appointment> appointments = appointmentRepository.appointmentsStatusPaidPending();
         if (appointments.isEmpty())
-            throw new HospitalBusinessException(HttpStatus.CONFLICT,ErrorCode.EMPTY_QUEUE.name(),"there is no appointments before you");
+            throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.EMPTY_QUEUE.name(), "there is no appointments before you");
         BookResponseDto responseDto = new BookResponseDto();
         responseDto.setNumberOfWaiting(((long) appointments.size()) - 1) // number of (paid + pending)
                 .setStatus(appointment.getStatus());
 
         return responseDto;
+    }
+
+    /**
+     * A booking must reference a real, still-available slot that belongs to the selected doctor.
+     */
+    private TimeSlots resolveAvailableTimeSlot(BookRequestDto bookRequestDto) {
+        if (bookRequestDto.getTimeSlotsId() == null) {
+            throw new HospitalBusinessException(HttpStatus.BAD_REQUEST, ErrorCode.TIME_SLOTS_NOT_FOUND.name(),
+                    "time slot id is required");
+        }
+        Optional<TimeSlots> timeSlotsOp = timeSlotsRepository.findById(bookRequestDto.getTimeSlotsId());
+        if (timeSlotsOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.TIME_SLOTS_NOT_FOUND.name(),
+                    "time slot with id (" + bookRequestDto.getTimeSlotsId() + ") not found");
+        }
+        TimeSlots timeSlots = timeSlotsOp.get();
+        if (timeSlots.getTimeSlotsStatus() != TimeSlotsStatus.AVAILABLE) {
+            throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(),
+                    "time slot with id (" + bookRequestDto.getTimeSlotsId() + ") is not available");
+        }
+        if (!timeSlots.getDoctor().getId().equals(bookRequestDto.getDoctorId())) {
+            throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(),
+                    "time slot with id (" + bookRequestDto.getTimeSlotsId() + ") does not belong to doctor ("
+                            + bookRequestDto.getDoctorId() + ")");
+        }
+        return timeSlots;
+    }
+
+    private void markTimeSlotBooked(TimeSlots timeSlots) {
+        timeSlots.setTimeSlotsStatus(TimeSlotsStatus.BOOKED);
+        timeSlotsRepository.save(timeSlots);
     }
 
     public BookResponseDto confirmBook(String phoneNumber) {

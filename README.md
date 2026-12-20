@@ -72,12 +72,15 @@ Create an empty schema named `hospital_data`. Flyway applies `hospital-managemen
 
 ### 2. Backend
 
-`application.properties` points MySQL at `172.26.80.1` and Redis at `localhost:6379`. For local development change `spring.datasource.url` to your own MySQL host (typically `localhost`), ensure Redis is running if you need token revocation, then export the DB credentials:
+`application.properties` is environment-driven: MySQL defaults to `DB_HOST=172.26.80.1`, `DB_PORT=3306`, `DB_NAME=hospital_data` (override with `DB_HOST`/`DB_PORT`/`DB_NAME`, or `SPRING_DATASOURCE_URL` for TLS), and Redis defaults to `localhost:6379` (`REDIS_HOST`/`REDIS_PORT`). Export the required credentials and JWT signing key before starting the backend:
 
 ```bash
 export DB_USERNAME=root
 export DB_PASSWORD=yourpassword
+export JWT_SECRET="$(openssl rand -base64 32)"   # Base64 key, >= 32 bytes
 ```
+
+On PowerShell use `$env:DB_USERNAME = "root"` etc.; see [backend README](hospital-management-be/README.md#configuration) for all supported variables. Ensure Redis is running if you need token revocation.
 
 Run:
 
@@ -102,7 +105,7 @@ The app runs on **http://localhost:4200**; `/api/*` is proxied to `http://localh
 
 - `POST /auth/login` is the only public endpoint (plus Swagger and `/error`).
 - Every other endpoint requires `Authorization: Bearer <token>`.
-- Tokens are JWTs signed with `jwt.secret` and valid for `jwt.expiration` (20 hours by default). Logged-out tokens are blacklisted in Redis until they expire.
+- Tokens are JWTs signed with `jwt.secret` (from the `JWT_SECRET` env var) and valid for `jwt.expiration` (`JWT_EXPIRATION_MS`, 20 hours by default). Logged-out tokens are blacklisted in Redis until they expire.
 - Redis is only checked for revocation. If it is unreachable, the API logs a warning and continues without the blacklist check, so revoked tokens stay valid until they expire.
 - The frontend stores the token in `sessionStorage` and attaches it via `auth-token.interceptor.ts`; `authGuard` protects all application routes.
 - There is no role-based authorization yet: all authenticated users can call every endpoint.
@@ -133,5 +136,5 @@ Conventions: list/search endpoints are `POST …/search` with filter + paging bo
 
 - **`POST /auth/register` is not permitted by `SecurityConfig`** (only `/auth/login`, Swagger and `/error` are public), so self-registration currently fails with 401.
 - **Test coverage is still thin** — the backend has a context-load test plus unit tests for the reports service; the frontend has no spec files.
-- **Configuration is environment-specific** — DB/Redis hosts and `jwt.secret` are hard-coded in `application.properties` rather than externalized per environment.
+- **No `.env` loader or secrets manager** — DB credentials and `JWT_SECRET` must be exported in the process environment; the local JDBC default also uses `useSSL=false` (override `SPRING_DATASOURCE_URL` for TLS).
 - **No CI pipeline, Docker setup, or root build script**; the two projects are built and run independently.

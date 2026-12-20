@@ -14,6 +14,7 @@ import com.hospital.timeslot.dto.request.GenerateTimeSlotsRequest;
 import com.hospital.timeslot.dto.request.SearchTimeSlotsRequest;
 import com.hospital.timeslot.dto.request.UpdateTimeSlotsRequest;
 import com.hospital.timeslot.dto.response.CreateTimeSlotsResponse;
+import com.hospital.timeslot.dto.response.GenerateTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.GetTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.SearchTimeSlotsResponse;
 import com.hospital.timeslot.dto.response.UpdateTimeSlotsResponse;
@@ -27,6 +28,7 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
 import java.time.LocalTime;
@@ -163,7 +165,8 @@ public class TimeSlotsService {
        }
     }
 
-    public void generateTimeSlots(GenerateTimeSlotsRequest request) {
+    @Transactional
+    public GenerateTimeSlotsResponse generateTimeSlots(GenerateTimeSlotsRequest request) {
       LocalDate currentDay = request.getDayStart();
       LocalDate dayEnd = request.getDayEnd();
       Optional<Doctor> doctorOp = doctorRepository.findById(request.getDoctorId());
@@ -175,6 +178,7 @@ public class TimeSlotsService {
        List<String> specificDays = request.getDays().stream()
                                     .map(String::toUpperCase)
                                     .toList();
+      long createdCount = 0;
       while(!currentDay.isAfter(dayEnd)){
        String dayName = currentDay.getDayOfWeek().name();
         if (specificDays.contains(dayName)){
@@ -192,6 +196,7 @@ public class TimeSlotsService {
                        .setEnd(slotEnd)
                        .setTimeSlotsStatus(TimeSlotsStatus.AVAILABLE);
                 timeSlotsRepository.save(timeSlots);
+                createdCount++;
                 slotStart = slotEnd;
            }
 
@@ -199,16 +204,15 @@ public class TimeSlotsService {
         currentDay = currentDay.plusDays(1);
       }
 
-
+      return new GenerateTimeSlotsResponse()
+              .setCreatedCount(createdCount)
+              .setMessage("time slots generated");
     }
 
     public List<GetTimeSlotsResponse> getAvailableTimeSlots(Long doctorId) {
-        List<TimeSlots> AvailableTimeSlots = timeSlotsRepository.getAvailableTimeSlots(doctorId);
-       if (AvailableTimeSlots.isEmpty()){
-           throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.TIME_SLOTS_NOT_FOUND.name(), "no time slots available");
-       }
-       List<GetTimeSlotsResponse> responses = new ArrayList<>();
-        for (TimeSlots timeSlots: AvailableTimeSlots) {
+        List<TimeSlots> availableTimeSlots = timeSlotsRepository.getAvailableTimeSlots(doctorId);
+        List<GetTimeSlotsResponse> responses = new ArrayList<>();
+        for (TimeSlots timeSlots: availableTimeSlots) {
             GetTimeSlotsResponse getTimeSlotsResponse = new GetTimeSlotsResponse();
             getTimeSlotsResponse.setId(timeSlots.getId())
                     .setDoctorId(timeSlots.getDoctor().getId())

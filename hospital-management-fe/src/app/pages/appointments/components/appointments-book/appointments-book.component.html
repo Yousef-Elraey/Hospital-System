@@ -36,19 +36,16 @@
       <div [class.d-none]="currentStep !== 2">
         <app-appointment-details-form
           [doctorSelectOptions]="doctorSelectOptions"
-          [minDate]="apptMinNgb"
-          [maxDate]="apptMaxNgb"
           [(doctorId)]="bookModel.doctorId"
           [(appointmentType)]="bookModel.appointmentType"
-          [(dateStr)]="bookApptDateStr"
-          [(time)]="bookApptTime"
+          [(slotId)]="bookModel.timeSlotsId"
+          (slotSelected)="onSlotSelected($event)"
           doctorName="doctorId"
           appointmentTypeName="appointmentType"
-          dateName="bookApptDate"
-          timeName="bookApptTime"
+          slotName="timeSlotId"
           doctorInputId="standaloneBookDoctor"
           appointmentTypeInputId="standaloneBookType"
-          timeInputId="standaloneBookTime"
+          slotInputId="standaloneBookTimeSlot"
           [submitted]="formRef.submitted"
         />
       </div>

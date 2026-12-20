@@ -68,7 +68,5 @@ public class PatientController {
         return new ResponseEntity<>(patientService.showPatientHistory(id), HttpStatus.OK);
     }
 
-
-
 }
 

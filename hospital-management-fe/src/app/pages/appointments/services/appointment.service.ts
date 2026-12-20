@@ -10,6 +10,7 @@ import type { UpdateAppointmentResponse } from '../models/response/update-appoin
 import type { AppointmentFilters } from '../models/request/appointment-filters.dto';
 import type { BookAppointmentRequest } from '../models/request/book-appointment-request.dto';
 import type { BookAppointmentResponse } from '../models/response/book-appointment-response.dto';
+import type { AvailableSlotResponse } from '../models/response/available-slot-response.dto';
 import type { PatientResponse } from '../../patients/models/response/patient-response.dto';
 
 @Injectable({ providedIn: 'root' })
@@ -42,6 +43,10 @@ export class AppointmentService {
 
   bookAppointmentWithPaid(body: BookAppointmentRequest): Observable<BookAppointmentResponse> {
     return this.api.request<BookAppointmentResponse>('POST', '/appointment/book-with-paid', body);
+  }
+
+  getAvailableSlots(doctorId: number): Observable<AvailableSlotResponse[]> {
+    return this.api.request<AvailableSlotResponse[]>('GET', `/time-slots/available/${doctorId}`);
   }
 
   currentPatient(): Observable<PatientResponse> {

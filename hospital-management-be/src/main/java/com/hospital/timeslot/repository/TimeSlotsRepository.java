@@ -17,7 +17,8 @@ import java.util.List;
 public interface TimeSlotsRepository extends JpaRepository<TimeSlots, Long>, JpaSpecificationExecutor<TimeSlots> {
     @Query(" SELECT t FROM TimeSlots t WHERE t.doctor.id = :doctorId " +
             "AND t.timeSlotsStatus = 'AVAILABLE' " +
-            "AND t.day >= CURRENT_DATE")
+            "AND (t.day > CURRENT_DATE OR (t.day = CURRENT_DATE AND t.start >= CURRENT_TIME)) " +
+            "ORDER BY t.day, t.start")
     List<TimeSlots> getAvailableTimeSlots(@Param("doctorId") Long doctorId);
 
 }
