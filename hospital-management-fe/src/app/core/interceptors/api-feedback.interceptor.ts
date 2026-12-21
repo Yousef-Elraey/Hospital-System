@@ -1,4 +1,10 @@
-import { HttpErrorResponse, HttpEvent, HttpInterceptorFn, HttpResponse } from '@angular/common/http';
+import {
+  HttpErrorResponse,
+  HttpEvent,
+  HttpInterceptorFn,
+  HttpRequest,
+  HttpResponse,
+} from '@angular/common/http';
 import { inject, NgZone } from '@angular/core';
 import { MatDialog } from '@angular/material/dialog';
 import { TranslateService } from '@ngx-translate/core';
@@ -8,6 +14,19 @@ import { SKIP_API_FEEDBACK } from '../tokens/api-feedback.tokens';
 import { localizeApiErrorMessage } from '../utils/api-error-i18n';
 
 const MUTATING = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
+
+/**
+ * List/search endpoints are `POST .../search` with a filter body, but they are
+ * read-only queries. They must not trigger mutation success dialogs on every
+ * page load or filter change.
+ */
+function isReadOnlySearch(req: HttpRequest<unknown>): boolean {
+  if (req.method.toUpperCase() !== 'POST') {
+    return false;
+  }
+  const path = req.url.split('?')[0].replace(/\/+$/, '');
+  return path.endsWith('/search');
+}
 
 function isApiUrl(url: string): boolean {
   return url.includes('/api/') || url.endsWith('/api') || /\/api(\?|$)/.test(url);
@@ -102,7 +121,7 @@ export const apiFeedbackInterceptor: HttpInterceptorFn = (req, next) => {
     tap((event: HttpEvent<unknown>) => {
       if (event instanceof HttpResponse) {
         const method = req.method.toUpperCase();
-        if (MUTATING.has(method)) {
+        if (MUTATING.has(method) && !isReadOnlySearch(req)) {
           const msg = extractSuccessMessage(event.body, translate);
           zone.run(() => openFeedbackDialog(dialog, 'success', msg));
         }
