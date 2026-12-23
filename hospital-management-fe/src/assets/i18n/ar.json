@@ -249,6 +249,7 @@
     "bookWithPaid": "حجز ودفع",
     "book": "حجز",
     "status": "الحالة",
+  "selectStatus": "اختر الحالة",
     "noAppointments": "لا توجد مواعيد.",
     "viewAppointment": "عرض الموعد",
     "bookValidationError": "أدخل اسم المريض والطبيب والوقت.",

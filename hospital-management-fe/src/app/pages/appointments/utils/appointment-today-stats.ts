@@ -21,21 +21,21 @@ function normalizeStatus(status?: string): string {
   return (status ?? '').toUpperCase().trim();
 }
 
-function classifyTodayAppointment(status?: string): keyof AppointmentTodayStats {
-  const s = normalizeStatus(status);
-  if (['COMPLETED', 'FINISHED', 'DONE', 'ENDED'].includes(s)) return 'completed';
-  if (s === 'PAID') return 'paid';
-  if (['UNPAID', 'NOT_PAID', 'NOTPAID'].includes(s)) return 'unpaid';
-  if (['PENDING', 'WAITING'].includes(s)) return 'waiting';
-  if (['BOOKED', 'RESERVED'].includes(s)) return 'booked';
-  return 'booked';
-}
-
 export function computeAppointmentTodayStats(appointments: AppointmentResponse[]): AppointmentTodayStats {
   const stats = { ...EMPTY_STATS };
   for (const appointment of appointments) {
     if (!isTodayFromIso(appointment.timing)) continue;
-    stats[classifyTodayAppointment(appointment.status)]++;
+    stats.booked++;
+    const status = normalizeStatus(appointment.statusName);
+    if (status === 'PAID') {
+      stats.paid++;
+    } else if (['NEW', 'UNPAID', 'NOT_PAID', 'NOTPAID'].includes(status)) {
+      stats.unpaid++;
+    } else if (['PENDING', 'WAITING'].includes(status)) {
+      stats.waiting++;
+    } else if (['FINISHED', 'COMPLETED', 'DONE', 'ENDED'].includes(status)) {
+      stats.completed++;
+    }
   }
   return stats;
 }

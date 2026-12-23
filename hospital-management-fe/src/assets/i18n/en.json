@@ -249,6 +249,7 @@
     "bookWithPaid": "Book & pay",
     "book": "Book",
     "status": "Status",
+  "selectStatus": "Select status",
     "noAppointments": "No appointments.",
     "viewAppointment": "View Appointment",
     "bookValidationError": "Fill patient name, doctor and timing.",

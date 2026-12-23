@@ -47,6 +47,7 @@ export class AppointmentsListComponent implements OnInit {
   patients: PatientResponse[] = [];
   doctorSelectOptions: { value: number; label: string }[] = [];
   patientSelectOptions: { value: number; label: string }[] = [];
+  statusSelectOptions: { value: number; label: string }[] = [];
   loading = false;
   statsLoading = false;
   showFilters = false;
@@ -56,7 +57,7 @@ export class AppointmentsListComponent implements OnInit {
   existingPhone = '';
   existingLoading = false;
   existingError = '';
-  filters = { doctorId: null as number | null, patientId: null as number | null, status: '', date: '' };
+  filters = { doctorId: null as number | null, patientId: null as number | null, statusId: null as number | null, date: '' };
   stats: AppointmentTodayStats = { booked: 0, paid: 0, unpaid: 0, waiting: 0, completed: 0 };
   readonly pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS;
   readonly filterMaxDate = APPOINTMENT_MAX_NGB;
@@ -81,6 +82,16 @@ export class AppointmentsListComponent implements OnInit {
       this.patients = response.data ?? [];
       this.patientSelectOptions = this.patients.map((x) => ({ value: x.id!, label: x.name }));
     });
+    this.loadStatusOptions();
+  }
+
+  private loadStatusOptions(): void {
+    this.appointmentService.getAppointmentStatuses().subscribe((response) => {
+      this.statusSelectOptions = (response.data ?? []).map((s) => ({
+        value: s.id,
+        label: this.locale.currentLang === 'ar' ? (s.nameAr || s.nameEn) : (s.nameEn || s.nameAr),
+      }));
+    });
   }
 
   loadStats(): void {
@@ -100,7 +111,7 @@ export class AppointmentsListComponent implements OnInit {
     this.appointmentService.getAppointments({
       doctorId: this.filters.doctorId ?? undefined,
       patientId: this.filters.patientId ?? undefined,
-      status: this.filters.status.trim() || undefined,
+      statusId: this.filters.statusId ?? undefined,
       date: dateIso,
       ...toPageRequest(this.currentPage, this.pageSize),
     }).subscribe({
@@ -133,7 +144,7 @@ export class AppointmentsListComponent implements OnInit {
   }
 
   clearFilters(): void {
-    this.filters = { doctorId: null, patientId: null, status: '', date: '' };
+    this.filters = { doctorId: null, patientId: null, statusId: null, date: '' };
     this.currentPage = 1;
     this.load();
   }

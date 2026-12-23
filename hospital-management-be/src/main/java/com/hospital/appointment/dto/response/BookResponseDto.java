@@ -13,7 +13,7 @@ import com.hospital.user.entity.Status;
 @Accessors(chain = true)
 public class BookResponseDto {
     private Long numberOfWaiting;
-    private AppointmentStatus status;
+    private String status;
 
 }
 

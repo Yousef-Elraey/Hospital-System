@@ -68,8 +68,10 @@ public class TimeSlotsController {
     }
 
     @GetMapping("/available/{doctorId}")
-    public ResponseEntity<List<GetTimeSlotsResponse>> getAvailableTimeSlots(@PathVariable Long doctorId) {
-        return new ResponseEntity<>(timeSlotsService.getAvailableTimeSlots(doctorId), HttpStatus.OK);
+    public ResponseEntity<List<GetTimeSlotsResponse>> getAvailableTimeSlots(
+            @PathVariable Long doctorId,
+            @RequestParam(required = false) Long includeSlotId) {
+        return new ResponseEntity<>(timeSlotsService.getAvailableTimeSlots(doctorId, includeSlotId), HttpStatus.OK);
     }
 
 

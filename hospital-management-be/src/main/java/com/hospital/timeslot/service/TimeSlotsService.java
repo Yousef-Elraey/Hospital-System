@@ -209,8 +209,10 @@ public class TimeSlotsService {
               .setMessage("time slots generated");
     }
 
-    public List<GetTimeSlotsResponse> getAvailableTimeSlots(Long doctorId) {
-        List<TimeSlots> availableTimeSlots = timeSlotsRepository.getAvailableTimeSlots(doctorId);
+    public List<GetTimeSlotsResponse> getAvailableTimeSlots(Long doctorId, Long includeSlotId) {
+        List<TimeSlots> availableTimeSlots = includeSlotId == null
+                ? timeSlotsRepository.getAvailableTimeSlots(doctorId)
+                : timeSlotsRepository.getAvailableTimeSlotsIncludingSlot(doctorId, includeSlotId);
         List<GetTimeSlotsResponse> responses = new ArrayList<>();
         for (TimeSlots timeSlots: availableTimeSlots) {
             GetTimeSlotsResponse getTimeSlotsResponse = new GetTimeSlotsResponse();

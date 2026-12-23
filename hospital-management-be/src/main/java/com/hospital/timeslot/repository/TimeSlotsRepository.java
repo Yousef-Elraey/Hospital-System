@@ -21,5 +21,19 @@ public interface TimeSlotsRepository extends JpaRepository<TimeSlots, Long>, Jpa
             "ORDER BY t.day, t.start")
     List<TimeSlots> getAvailableTimeSlots(@Param("doctorId") Long doctorId);
 
+    /**
+     * Available slots for a doctor plus one specific slot (usually the slot
+     * already booked by the appointment being edited), provided it also belongs
+     * to that doctor.
+     */
+    @Query(" SELECT t FROM TimeSlots t WHERE t.doctor.id = :doctorId " +
+            "AND (" +
+            "(t.timeSlotsStatus = 'AVAILABLE' " +
+            "AND (t.day > CURRENT_DATE OR (t.day = CURRENT_DATE AND t.start >= CURRENT_TIME))) " +
+            "OR t.id = :includeSlotId" +
+            ") ORDER BY t.day, t.start")
+    List<TimeSlots> getAvailableTimeSlotsIncludingSlot(@Param("doctorId") Long doctorId,
+                                                       @Param("includeSlotId") Long includeSlotId);
+
 }
 

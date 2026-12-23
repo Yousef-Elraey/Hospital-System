@@ -27,6 +27,10 @@ public class UpdateAppointmentRequest {
 
     @NotNull(message = "patient_id is required")
     private Long patientId;
+
+    @NotNull(message = "timeSlots_id is required")
+    private Long timeSlotsId;
+
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     @NotNull(message = "status_id is required")

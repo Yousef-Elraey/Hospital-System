@@ -1,1 +1,3 @@
-export type UpdateAppointmentResponse = string;
+export interface UpdateAppointmentResponse {
+  id: number;
+}

@@ -54,6 +54,12 @@ export class AppointmentDetailsFormComponent implements OnChanges, OnDestroy {
   @Output() slotIdChange = new EventEmitter<number | undefined>();
   @Output() slotSelected = new EventEmitter<AvailableSlotResponse | null>();
 
+  /**
+   * Optional booked slot to include in the availability query (used when
+   * editing an appointment so its current slot can remain selected).
+   */
+  @Input() includeSlotId: number | null | undefined = null;
+
   /** ngModel control names to avoid collisions between pages */
   @Input() doctorName = 'doctorId';
   @Input() appointmentTypeName = 'appointmentType';
@@ -85,7 +91,7 @@ export class AppointmentDetailsFormComponent implements OnChanges, OnDestroy {
       .pipe(
         switchMap((doctorId) =>
           doctorId
-            ? this.appointmentService.getAvailableSlots(doctorId).pipe(
+            ? this.appointmentService.getAvailableSlots(doctorId, this.includeSlotId).pipe(
                 map((slots) => ({ slots: slots ?? [], failed: false })),
                 catchError(() => of({ slots: [] as AvailableSlotResponse[], failed: true })),
               )
@@ -105,7 +111,7 @@ export class AppointmentDetailsFormComponent implements OnChanges, OnDestroy {
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['doctorId']) {
+    if (changes['doctorId'] || (changes['includeSlotId'] && this.doctorId)) {
       this.onDoctorChanged();
     } else if (changes['appointmentType']) {
       this.rebuildOptions();
@@ -124,13 +130,13 @@ export class AppointmentDetailsFormComponent implements OnChanges, OnDestroy {
   }
 
   private onDoctorChanged(): void {
-    this.clearSlotSelection();
     this.allSlots = [];
     this.slotOptions = [];
     this.slotsLoaded = false;
     this.slotsLoadFailed = false;
     if (!this.doctorId) {
       this.slotsLoading = false;
+      this.clearSlotSelection();
       return;
     }
     this.slotsLoading = true;

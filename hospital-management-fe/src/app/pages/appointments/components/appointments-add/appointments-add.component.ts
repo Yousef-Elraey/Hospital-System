@@ -110,7 +110,6 @@ export class AppointmentsAddComponent implements OnInit {
       appointmentTiming: this.appointmentTiming,
       appointmentType: this.model.appointmentType,
       timeSlotsId: this.selectedSlot.id,
-      statusId: 'PENDING',
     };
     const call = paid ? this.appointmentService.bookAppointmentWithPaid(request) : this.appointmentService.bookAppointment(request);
     call.subscribe({

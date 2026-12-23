@@ -98,7 +98,7 @@ class AppointmentServiceBookTest {
     @Test
     void bookMarksTheChosenSlotAsBookedAndLinksItToTheAppointment() {
         stubLookups();
-        AppointmentStatus newStatus = new AppointmentStatus().setId(1L);
+        AppointmentStatus newStatus = new AppointmentStatus().setId(1L).setNameEn("new");
         when(appointmentStatusRepository.findById(1L)).thenReturn(Optional.of(newStatus));
         when(appointmentRepository.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(appointmentRepository.appointmentsStatusNewPaidPending()).thenReturn(List.of(new Appointment()));
@@ -111,7 +111,7 @@ class AppointmentServiceBookTest {
         assertThat(captor.getValue().getStatus()).isSameAs(newStatus);
         assertThat(slot.getTimeSlotsStatus()).isEqualTo(TimeSlotsStatus.BOOKED);
         verify(timeSlotsRepository).save(slot);
-        assertThat(response.getStatus()).isSameAs(newStatus);
+        assertThat(response.getStatus()).isEqualTo("new");
         assertThat(response.getNumberOfWaiting()).isZero();
     }
 
@@ -145,7 +145,7 @@ class AppointmentServiceBookTest {
     @Test
     void bookWithPaidAlsoLinksAndBooksTheSlot() {
         stubLookups();
-        AppointmentStatus paidStatus = new AppointmentStatus().setId(2L);
+        AppointmentStatus paidStatus = new AppointmentStatus().setId(2L).setNameEn("paid");
         when(appointmentStatusRepository.findById(2L)).thenReturn(Optional.of(paidStatus));
         when(appointmentRepository.save(any(Appointment.class))).thenAnswer(invocation -> invocation.getArgument(0));
         when(appointmentRepository.appointmentsStatusPaidPending()).thenReturn(List.of(new Appointment()));
@@ -158,6 +158,6 @@ class AppointmentServiceBookTest {
         assertThat(captor.getValue().getStatus()).isSameAs(paidStatus);
         assertThat(slot.getTimeSlotsStatus()).isEqualTo(TimeSlotsStatus.BOOKED);
         verify(timeSlotsRepository).save(slot);
-        assertThat(response.getStatus()).isSameAs(paidStatus);
+        assertThat(response.getStatus()).isEqualTo("paid");
     }
 }

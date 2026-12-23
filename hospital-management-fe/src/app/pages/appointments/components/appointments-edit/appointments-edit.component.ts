@@ -8,16 +8,12 @@ import { AppointmentService } from '../../services/appointment.service';
 import { DoctorService } from '../../../doctors/services/doctor.service';
 import { PatientService } from '../../../patients/services/patient.service';
 import type { UpdateAppointmentRequest } from '../../models/request/update-appointment-request.dto';
+import type { AvailableSlotResponse } from '../../models/response/available-slot-response.dto';
 import type { DoctorResponse } from '../../../doctors/models/response/doctor-response.dto';
 import type { PatientResponse } from '../../../patients/models/response/patient-response.dto';
 import { PageHeaderComponent } from '../../../../core/components/page-header/page-header.component';
-import { combineAppointmentIsoDateAndTime, dateToIsoDateString, parseAppointmentTiming } from '../../utils/date-form';
-import { parseDisplayDateToIso } from '../../../../core/utils/display-date';
-import { LocaleService } from '../../../../core/services/locale.service';
-import { HospitalDatepickerComponent } from '../../../common/components/hospital-datepicker/hospital-datepicker.component';
-import { APPOINTMENT_MAX_NGB } from '../../utils/appointment-ngb-date';
-import { NgbDate } from '@ng-bootstrap/ng-bootstrap';
 import { RequiredFormLabelComponent } from '../../../../core/components/required-form-label/required-form-label.component';
+import { AppointmentDetailsFormComponent } from '../appointment-details-form/appointment-details-form.component';
 import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
 
 @Component({
@@ -29,40 +25,38 @@ import { DROPDOWN_FETCH_SIZE } from '../../../../core/utils/list-pagination';
     TranslateModule,
     RouterLink,
     PageHeaderComponent,
-    HospitalDatepickerComponent,
-    NgSelectModule,
     RequiredFormLabelComponent,
+    AppointmentDetailsFormComponent,
+    NgSelectModule,
   ],
   templateUrl: './appointments-edit.component.html',
   styleUrls: ['./appointments-edit.component.css'],
 })
 export class AppointmentsEditComponent implements OnInit {
-  readonly apptMinNgb = (() => {
-    const now = new Date();
-    return new NgbDate(now.getFullYear(), now.getMonth() + 1, now.getDate());
-  })();
-  readonly apptMaxNgb = APPOINTMENT_MAX_NGB;
-
   id: number | null = null;
   doctors: DoctorResponse[] = [];
   patients: PatientResponse[] = [];
   doctorSelectOptions: { value: number; label: string }[] = [];
   patientSelectOptions: { value: number; label: string }[] = [];
-  model: UpdateAppointmentRequest = { timing: '', doctorId: 0, patientId: 0 };
-  apptDateStr = '';
-  apptTime = '';
-  apptHour12: number | null = null;
-  apptMinute: number | null = null;
-  apptMeridian: 'AM' | 'PM' = 'AM';
-  readonly hourOptions = Array.from({ length: 12 }, (_, i) => i + 1);
-  readonly minuteOptions = [0, 10, 20, 30, 40, 50];
+  model: UpdateAppointmentRequest = {
+    id: 0,
+    timing: '',
+    appointmentType: 'INITIAL_CONSULTATION',
+    doctorId: 0,
+    patientId: 0,
+    statusId: 0,
+    timeSlotsId: 0,
+  };
+  slotId: number | undefined = undefined;
+  currentSlotId: number | null = null;
   loading = false;
 
   constructor(
-    private appointmentService: AppointmentService, private doctorService: DoctorService, private patientService: PatientService,
+    private appointmentService: AppointmentService,
+    private doctorService: DoctorService,
+    private patientService: PatientService,
     private router: Router,
     private route: ActivatedRoute,
-    public locale: LocaleService,
   ) {}
 
   ngOnInit(): void {
@@ -88,73 +82,48 @@ export class AppointmentsEditComponent implements OnInit {
     this.appointmentService.getAppointment(this.id).subscribe({
       next: (data) => {
         this.model = {
+          id: data.id,
           timing: data.timing,
+          appointmentType: data.appointmentType ?? 'INITIAL_CONSULTATION',
           doctorId: data.doctorId,
           patientId: data.patientId,
-          status: data.status,
+          statusId: data.statusId ?? 1,
+          timeSlotsId: data.timeSlotsId ?? 0,
         };
-        const p = parseAppointmentTiming(this.model.timing);
-        this.apptDateStr = p.date ? dateToIsoDateString(p.date) : '';
-        this.apptTime = p.time;
-        this.applyTimePartsFrom24(this.apptTime);
+        this.slotId = data.timeSlotsId ?? undefined;
+        this.currentSlotId = data.timeSlotsId ?? null;
         this.loading = false;
       },
-      error: () => { this.loading = false; },
+      error: () => {
+        this.loading = false;
+      },
     });
   }
 
+  onSlotSelected(slot: AvailableSlotResponse | null): void {
+    this.slotId = slot?.id;
+    this.model.timeSlotsId = slot?.id ?? 0;
+    this.model.timing = slot ? `${slot.day}T${slot.start.slice(0, 5)}` : '';
+    if (slot?.appointmentType) this.model.appointmentType = slot.appointmentType;
+  }
+
   save(form: NgForm): void {
-    this.syncTime24();
-    if (form.invalid || !this.id) return;
-    const iso = parseDisplayDateToIso(this.apptDateStr, this.locale.currentLang);
-    if (!iso) return;
-    this.model.timing = combineAppointmentIsoDateAndTime(iso, this.apptTime);
-    this.appointmentService.updateAppointment(this.id, this.model).subscribe({
+    if (form.invalid || !this.id) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    if (!this.slotId || !this.model.timing) {
+      form.control.markAllAsTouched();
+      return;
+    }
+    this.model.id = this.id;
+    this.model.timeSlotsId = this.slotId;
+    this.appointmentService.updateAppointment(this.model).subscribe({
       next: () => this.router.navigate(['/appointments', this.id]),
     });
   }
 
   cancel(): void {
     this.router.navigate(['/appointments', this.id]);
-  }
-
-  onTimePartChange(): void {
-    this.syncTime24();
-  }
-
-  formatLocalizedNumber(value: number): string {
-    const twoDigits = String(value).padStart(2, '0');
-    if (this.locale.currentLang === 'ar') {
-      return twoDigits.replace(/\d/g, (digit) => '٠١٢٣٤٥٦٧٨٩'[Number(digit)]);
-    }
-    return twoDigits;
-  }
-
-  private applyTimePartsFrom24(time: string): void {
-    const match = /^(\d{2}):(\d{2})$/.exec(time);
-    if (!match) {
-      this.apptHour12 = null;
-      this.apptMinute = null;
-      this.apptMeridian = 'AM';
-      return;
-    }
-    const hour24 = Number(match[1]);
-    const minute = Number(match[2]);
-    this.apptMeridian = hour24 >= 12 ? 'PM' : 'AM';
-    const hour12 = hour24 % 12 || 12;
-    this.apptHour12 = hour12;
-    this.apptMinute = Math.floor(minute / 10) * 10;
-  }
-
-  private syncTime24(): void {
-    if (this.apptHour12 == null || this.apptMinute == null) {
-      this.apptTime = '';
-      return;
-    }
-    const hour12 = this.apptHour12;
-    const minute = this.apptMinute;
-    let hour24 = hour12 % 12;
-    if (this.apptMeridian === 'PM') hour24 += 12;
-    this.apptTime = `${String(hour24).padStart(2, '0')}:${String(minute).padStart(2, '0')}`;
   }
 }

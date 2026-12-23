@@ -22,6 +22,8 @@ public class GetAppointmentResponse {
     private String updatedBy;
     private LocalDateTime updatedAt;
     private Long statusId;
+    private String statusName;
+    private Long timeSlotsId;
 
 
 }

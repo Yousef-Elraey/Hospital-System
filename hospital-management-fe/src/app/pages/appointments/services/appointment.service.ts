@@ -3,6 +3,7 @@ import { Observable } from 'rxjs';
 import { ApiHttpService } from '../../../core/services/api-http.service';
 import type { PageResponse } from '../../../core/models/pagination.dto';
 import type { AppointmentResponse } from '../models/response/appointment-response.dto';
+import type { AppointmentStatusResponse } from '../models/response/appointment-status-response.dto';
 import type { CreateAppointmentRequest } from '../models/request/create-appointment-request.dto';
 import type { UpdateAppointmentRequest } from '../models/request/update-appointment-request.dto';
 import type { CreateAppointmentResponse } from '../models/response/create-appointment-response.dto';
@@ -18,19 +19,29 @@ export class AppointmentService {
   constructor(private api: ApiHttpService) {}
 
   getAppointments(filters?: AppointmentFilters): Observable<PageResponse<AppointmentResponse>> {
-    return this.api.request<PageResponse<AppointmentResponse>>('POST', '/appointment/search', filters ?? {});
+    // The backend binds the search DTO and pagination params from query params.
+    return this.api.request<PageResponse<AppointmentResponse>>('POST', '/appointment/search', undefined, filters ?? {});
   }
 
   getAppointment(id: number): Observable<AppointmentResponse> {
     return this.api.request<AppointmentResponse>('GET', `/appointment/${id}`);
   }
 
+  getAppointmentStatuses(): Observable<PageResponse<AppointmentStatusResponse>> {
+    return this.api.request<PageResponse<AppointmentStatusResponse>>(
+      'GET',
+      '/status/statuses',
+      undefined,
+      { page: 0, size: 50, sortBy: 'id', direction: 'asc' },
+    );
+  }
+
   createAppointment(body: CreateAppointmentRequest): Observable<CreateAppointmentResponse> {
     return this.api.request<CreateAppointmentResponse>('POST', '/appointment/appointments', body);
   }
 
-  updateAppointment(id: number, body: UpdateAppointmentRequest): Observable<UpdateAppointmentResponse> {
-    return this.api.request<UpdateAppointmentResponse>('PUT', `/appointment/${id}`, body);
+  updateAppointment(body: UpdateAppointmentRequest): Observable<UpdateAppointmentResponse> {
+    return this.api.request<UpdateAppointmentResponse>('PUT', '/appointment/update', body);
   }
 
   deleteAppointment(id: number): Observable<string> {
@@ -45,8 +56,9 @@ export class AppointmentService {
     return this.api.request<BookAppointmentResponse>('POST', '/appointment/book-with-paid', body);
   }
 
-  getAvailableSlots(doctorId: number): Observable<AvailableSlotResponse[]> {
-    return this.api.request<AvailableSlotResponse[]>('GET', `/time-slots/available/${doctorId}`);
+  getAvailableSlots(doctorId: number, includeSlotId?: number | null): Observable<AvailableSlotResponse[]> {
+    const query = includeSlotId != null ? { includeSlotId } : undefined;
+    return this.api.request<AvailableSlotResponse[]>('GET', `/time-slots/available/${doctorId}`, undefined, query);
   }
 
   currentPatient(): Observable<PatientResponse> {
@@ -54,6 +66,6 @@ export class AppointmentService {
   }
 
   nextPatient(): Observable<PatientResponse> {
-    return this.api.request<PatientResponse>('DELETE', '/appointment/next');
+    return this.api.request<PatientResponse>('PUT', '/appointment/next');
   }
 }

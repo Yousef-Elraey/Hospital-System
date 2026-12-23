@@ -12,7 +12,7 @@
         <dt>{{ 'appointments.patient' | translate }} #</dt>
         <dd>{{ appointment.patientId }}</dd>
         <dt>{{ 'appointments.status' | translate }}</dt>
-        <dd>{{ appointment.status ?? '-' }}</dd>
+        <dd>{{ appointment.statusName ?? '-' }}</dd>
       </dl>
       <div class="d-flex flex-wrap gap-2 mt-3">
         <a [routerLink]="['/appointments', id, 'edit']" class="btn btn-primary"><i class="fa-solid fa-pen-to-square"></i> {{ 'common.edit' | translate }}</a>

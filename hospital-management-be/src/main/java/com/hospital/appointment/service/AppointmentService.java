@@ -80,6 +80,7 @@ public class AppointmentService {
         if (!appointments.isEmpty()) {
             for (Appointment appointment : appointments) {
                 GetAppointmentResponse appointmentResponse = new GetAppointmentResponse();
+                AppointmentStatus status = appointment.getStatus();
 
                 appointmentResponse
                         .setId(appointment.getId())
@@ -90,8 +91,12 @@ public class AppointmentService {
                         .setCreatedBy(appointment.getCreatedBy())
                         .setCreatedAt(appointment.getCreatedAt())
                         .setUpdatedBy(appointment.getUpdatedBy())
-                        .setUpdatedAt(LocalDateTime.now())
-                        .setStatusId(appointment.getDoctor().getId());
+                        .setUpdatedAt(appointment.getUpdatedAt())
+                        .setStatusId(status != null ? status.getId() : null)
+                        .setStatusName(status != null ? status.getNameEn() : null)
+                        .setTimeSlotsId(appointment.getTimeSlots() != null
+                                ? appointment.getTimeSlots().getId()
+                                : null);
 
                 appointmentsResponse.add(appointmentResponse);
             }
@@ -116,6 +121,7 @@ public class AppointmentService {
         }
         Appointment appointmentDb = appointment.get();
         GetAppointmentResponse appointmentResponse = new GetAppointmentResponse();
+        AppointmentStatus status = appointmentDb.getStatus();
 
         appointmentResponse
                 .setId(appointmentDb.getId())
@@ -126,8 +132,12 @@ public class AppointmentService {
                 .setCreatedBy(appointmentDb.getCreatedBy())
                 .setCreatedAt(appointmentDb.getCreatedAt())
                 .setUpdatedBy(appointmentDb.getUpdatedBy())
-                .setUpdatedAt(LocalDateTime.now())
-                .setStatusId(appointmentDb.getStatus().getId());
+                .setUpdatedAt(appointmentDb.getUpdatedAt())
+                .setStatusId(status != null ? status.getId() : null)
+                .setStatusName(status != null ? status.getNameEn() : null)
+                .setTimeSlotsId(appointmentDb.getTimeSlots() != null
+                        ? appointmentDb.getTimeSlots().getId()
+                        : null);
         return appointmentResponse;
 
     }
@@ -161,34 +171,78 @@ public class AppointmentService {
 
     }
 
+    @Transactional
     public UpdateAppointmentResponse updateAppointment(UpdateAppointmentRequest updateAppointmentRequest) {
 
-        if (patientRepository.findById(updateAppointmentRequest.getPatientId()).isEmpty()) {
-            throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.PATIENT_NOT_FOUND.name()
-                    ,"patient with id ("+updateAppointmentRequest.getPatientId()+") not found");
+        Optional<Patient> patientOp = patientRepository.findById(updateAppointmentRequest.getPatientId());
+        if (patientOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.PATIENT_NOT_FOUND.name(),
+                    "patient with id (" + updateAppointmentRequest.getPatientId() + ") not found");
         }
-        if (doctorRepository.findById(updateAppointmentRequest.getDoctorId()).isEmpty()) {
-            throw new HospitalBusinessException(HttpStatus.NOT_FOUND,ErrorCode.DOCTOR_NOT_FOUND.name()
-                    ,"doctor with id ("+updateAppointmentRequest.getDoctorId()+") not found");
+        Optional<Doctor> doctorOp = doctorRepository.findById(updateAppointmentRequest.getDoctorId());
+        if (doctorOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.DOCTOR_NOT_FOUND.name(),
+                    "doctor with id (" + updateAppointmentRequest.getDoctorId() + ") not found");
         }
-        if (appointmentStatusRepository.findById(updateAppointmentRequest.getStatusId()).isEmpty()) {
+        Optional<AppointmentStatus> statusOp = appointmentStatusRepository.findById(updateAppointmentRequest.getStatusId());
+        if (statusOp.isEmpty()) {
             throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(), "invalid status id");
         }
         Optional<Appointment> appointmentTemp = appointmentRepository.findById(updateAppointmentRequest.getId());
-        if (appointmentTemp.isPresent()) {
-            Appointment appointment = appointmentTemp.get();
-            appointment.setTiming(updateAppointmentRequest.getTiming());
-            appointment.setAppointmentType(updateAppointmentRequest.getAppointmentType());
-            appointment.setDoctor(doctorRepository.findById(updateAppointmentRequest.getDoctorId()).get());
-            appointment.setPatient(patientRepository.findById(updateAppointmentRequest.getPatientId()).get());
-            appointment.setStatus(appointmentStatusRepository.findById(updateAppointmentRequest.getStatusId()).get());
-            appointmentRepository.save(appointment);
-            UpdateAppointmentResponse appointmentResponse = new UpdateAppointmentResponse();
-            appointmentResponse.setId(appointment.getId());
-            return appointmentResponse;
-        }else
+        if (appointmentTemp.isEmpty()) {
             throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.Appointment_NOT_FOUND.name(),
-                    "Appointment with id ("+updateAppointmentRequest.getId()+") not found");    }
+                    "Appointment with id (" + updateAppointmentRequest.getId() + ") not found");
+        }
+
+        Appointment appointment = appointmentTemp.get();
+        TimeSlots currentSlot = appointment.getTimeSlots();
+        TimeSlots requestedSlot = resolveSlotForUpdate(updateAppointmentRequest, currentSlot);
+
+        if (currentSlot != null
+                && !currentSlot.getId().equals(requestedSlot.getId())
+                && currentSlot.getTimeSlotsStatus() == TimeSlotsStatus.BOOKED) {
+            currentSlot.setTimeSlotsStatus(TimeSlotsStatus.AVAILABLE);
+            timeSlotsRepository.save(currentSlot);
+        }
+        requestedSlot.setTimeSlotsStatus(TimeSlotsStatus.BOOKED);
+        timeSlotsRepository.save(requestedSlot);
+
+        appointment.setTiming(updateAppointmentRequest.getTiming());
+        appointment.setAppointmentType(updateAppointmentRequest.getAppointmentType());
+        appointment.setDoctor(doctorOp.get());
+        appointment.setPatient(patientOp.get());
+        appointment.setStatus(statusOp.get());
+        appointment.setTimeSlots(requestedSlot);
+        appointmentRepository.save(appointment);
+
+        UpdateAppointmentResponse appointmentResponse = new UpdateAppointmentResponse();
+        appointmentResponse.setId(appointment.getId());
+        return appointmentResponse;
+    }
+
+    private TimeSlots resolveSlotForUpdate(UpdateAppointmentRequest request, TimeSlots currentSlot) {
+        if (request.getTimeSlotsId() == null) {
+            throw new HospitalBusinessException(HttpStatus.BAD_REQUEST, ErrorCode.TIME_SLOTS_NOT_FOUND.name(),
+                    "time slot id is required");
+        }
+        Optional<TimeSlots> requestedSlotOp = timeSlotsRepository.findById(request.getTimeSlotsId());
+        if (requestedSlotOp.isEmpty()) {
+            throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.TIME_SLOTS_NOT_FOUND.name(),
+                    "time slot with id (" + request.getTimeSlotsId() + ") not found");
+        }
+        TimeSlots requestedSlot = requestedSlotOp.get();
+        if (!requestedSlot.getDoctor().getId().equals(request.getDoctorId())) {
+            throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(),
+                    "time slot with id (" + request.getTimeSlotsId() + ") does not belong to doctor ("
+                            + request.getDoctorId() + ")");
+        }
+        boolean keepingCurrentSlot = currentSlot != null && currentSlot.getId().equals(requestedSlot.getId());
+        if (!keepingCurrentSlot && requestedSlot.getTimeSlotsStatus() != TimeSlotsStatus.AVAILABLE) {
+            throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(),
+                    "time slot with id (" + request.getTimeSlotsId() + ") is not available");
+        }
+        return requestedSlot;
+    }
 
     public void deleteAppointment(Long id) {
         if (appointmentRepository.findById(id).isEmpty())
@@ -231,7 +285,7 @@ public class AppointmentService {
 
         BookResponseDto responseDto = new BookResponseDto();
         responseDto.setNumberOfWaiting(((long) appointments.size()) - 1) // number of (new + paid + pending)
-                .setStatus(appointment.getStatus());
+                .setStatus(appointment.getStatus().getNameEn());
 
         return responseDto;
 
@@ -273,7 +327,7 @@ public class AppointmentService {
             throw new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.EMPTY_QUEUE.name(), "there is no appointments before you");
         BookResponseDto responseDto = new BookResponseDto();
         responseDto.setNumberOfWaiting(((long) appointments.size()) - 1) // number of (paid + pending)
-                .setStatus(appointment.getStatus());
+                .setStatus(appointment.getStatus().getNameEn());
 
         return responseDto;
     }
@@ -336,7 +390,7 @@ public class AppointmentService {
 
             BookResponseDto bookResponseDto = new BookResponseDto();
             bookResponseDto.setNumberOfWaiting(((long) appointmentRepository.appointmentsStatusPending().size()) - 1)              // number of (pending)
-                    .setStatus(appointmentStatus.get());
+                    .setStatus(appointmentStatus.get().getNameEn());
             return bookResponseDto;
         }
 
@@ -347,7 +401,7 @@ public class AppointmentService {
 
         BookResponseDto bookResponseDto = new BookResponseDto();
         bookResponseDto.setNumberOfWaiting(((long) appointmentRepository.appointmentsStatusPending().size()) - 1)              // number of (pending)
-                .setStatus(appointmentStatus.get());
+                .setStatus(appointmentStatus.get().getNameEn());
         return bookResponseDto;
     }
 
@@ -386,6 +440,7 @@ public class AppointmentService {
     }
 
 
+    @Transactional
     public GetPatientResponse next() {
         List<Appointment> appointments = appointmentRepository.appointmentsStatusPending();
         GetPatientResponse patientResponse = currentPatient();
@@ -393,8 +448,11 @@ public class AppointmentService {
             throw new HospitalBusinessException(HttpStatus.NOT_FOUND, ErrorCode.EMPTY_QUEUE.name(), "no appointments in pending");
         }
         Optional<Appointment> currentAppointment = appointments.stream().findFirst();
+        AppointmentStatus finishedStatus = appointmentStatusRepository.findById(5L)
+                .orElseThrow(() -> new HospitalBusinessException(HttpStatus.CONFLICT, ErrorCode.INVALID_ID.name(),
+                        "invalid status id"));
         Appointment currentAppointmentDb = currentAppointment.get();
-        currentAppointmentDb.setStatus(new AppointmentStatus(5L, "finished", "انتهاء"));
+        currentAppointmentDb.setStatus(finishedStatus);
         currentAppointmentDb.setUpdatedAt(LocalDateTime.now());
         appointmentRepository.save(currentAppointmentDb);
 

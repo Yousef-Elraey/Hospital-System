@@ -50,7 +50,6 @@ export class AppointmentsBookComponent implements OnInit {
     appointmentType: 'INITIAL_CONSULTATION',
     doctorId: null as unknown as number,
     timeSlotsId: undefined,
-    statusId: 'PENDING',
   };
   currentStep = 1;
   newPatientDobDateStr = '';
@@ -136,7 +135,6 @@ export class AppointmentsBookComponent implements OnInit {
       appointmentType: this.bookModel.appointmentType,
       doctorId: this.bookModel.doctorId as number,
       timeSlotsId: this.bookModel.timeSlotsId as number,
-      statusId: this.bookModel.statusId,
     };
     return paid ? this.appointmentService.bookAppointmentWithPaid(request) : this.appointmentService.bookAppointment(request);
   }
